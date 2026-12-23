@@ -28,7 +28,7 @@ const kebab = s => s.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
 function styleText(o) {
   return Object.keys(o).filter(k => o[k] != null && o[k] !== false).map(k => {
     const v = o[k];
-    return kebab(k) + ':' + (typeof v === 'number' && v !== 0 && !UNITLESS.has(k) ? v + 'px' : v);
+    return kebab(k) + ':' + (typeof v === 'number' && v !== 0 && !UNITLESS.has(k) ? v / 16 + 'rem' : v);
   }).join(';');
 }
 class Raw { constructor(s) { this.s = s; } toString() { return this.s; } }
@@ -50,18 +50,22 @@ const WA = '5493515171412';
 const wa = t => 'https://wa.me/' + WA + '?text=' + encodeURIComponent(t);
 const m2 = cm => (cm / 100).toFixed(2).replace('.', ',');
 const lts = n => n.toLocaleString('es-AR');
+// Pasa una medida de diseño (en px a escala 100%) a los px reales según la escala de styles.css
+const rem = n => n / 16 * parseFloat(getComputedStyle(document.documentElement).fontSize);
 const NAVY = '#0A2A5E', BLUE = '#1565C0', CEL = '#19C3E6', RED = '#E4202E';
 
-/* ---------- Datos: piletas, insumos y líneas ----------
+/* ---------- Datos: piletas, insumos, líneas y obras ----------
    Se leen de data/*.csv. Si pegás acá abajo el link CSV de cada pestaña de tu Google Sheet
-   (Archivo → Compartir → Publicar en la web → pestaña → CSV), el sitio usa el Sheet y,
-   si el Sheet no responde, cae a los CSV de data/. */
+   (Archivo → Compartir → Publicar en la web → pestaña → CSV), el sitio usa el Sheet.
+   La página nunca espera al Sheet: arranca con la última respuesta guardada en el navegador
+   (o con data/*.csv si es la primera visita) y se actualiza sola cuando el Sheet contesta. */
 const DATA_SOURCES = {
   lineas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=791967148&single=true&output=csv',
   piletas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=1659544930&single=true&output=csv',
-  insumos: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=465721467&single=true&output=csv'
+  insumos: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=465721467&single=true&output=csv',
+  obras: '' // pegar acá el link CSV de la pestaña "obras"; mientras esté vacío se usa data/obras.csv
 };
-let PALETTES = {}, LINE_DEFS = [], LINE_LABEL = {}, WARRANTY = {}, MODELS = [], SHOP = { pileta: [] };
+let PALETTES = {}, LINE_DEFS = [], LINE_LABEL = {}, WARRANTY = {}, MODELS = [], SHOP = { pileta: [] }, OBRAS = [];
 
 const normKey = s => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
 function parseCsv(t) {
@@ -90,14 +94,6 @@ async function fetchText(url, ms) {
     return txt;
   } finally { clearTimeout(t); }
 }
-async function getCsv(name) {
-  const urls = [DATA_SOURCES[name], 'data/' + name + '.csv'].filter(Boolean);
-  let err;
-  for (const u of urls) {
-    try { return parseCsv(await fetchText(u, 5000)); } catch (e) { err = e; console.warn('No se pudo leer ' + u + ':', e.message); }
-  }
-  throw err || new Error('Sin datos de ' + name);
-}
 const csvNum = v => {
   let s = String(v == null ? '' : v).replace(/[^\d,.\-]/g, '');
   if (!s) return null;
@@ -109,17 +105,34 @@ const csvNum = v => {
 const csvYes = v => /^(si|sí|s|yes|y|true|1|x)$/i.test(String(v || '').trim());
 const csvNo = v => /^(no|n|false|0)$/i.test(String(v || '').trim());
 const csvList = v => String(v || '').split('|').map(x => x.trim()).filter(Boolean);
+// Links que abren una página y no una foto: ibb.co, Google Fotos, carpetas de Drive, panel o videos de Cloudinary
+const NO_ES_FOTO = /\/\/(?:www\.)?ibb\.co\/|photos\.app\.goo\.gl|photos\.google\.com|goo\.gl\/photos|drive\.google\.com\/(?:drive\/|.*folders\/)|console\.cloudinary\.com|res\.cloudinary\.com\/[^/]+\/video\//i;
+const avisados = new Set();
 // Acepta ruta del sitio, link https, link de Google Drive o solo el nombre del archivo (se busca en `dir`)
 function imgUrl(v, dir) {
   v = (v || '').trim(); if (!v) return '';
-  const d = v.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+  if (NO_ES_FOTO.test(v) && !avisados.has(v)) { avisados.add(v); console.warn('Este link no es de una imagen, así que la foto no se va a ver (copiá el link directo de la foto):', v); }
+  const d = v.match(/drive\.google\.com\/(?:u\/\d+\/)?(?:file\/(?:u\/\d+\/)?d\/|(?:open|uc)\?(?:[^#\s]*&)?id=)([\w-]+)/);
   if (d) return 'https://drive.google.com/thumbnail?id=' + d[1] + '&sz=w1600';
   if (/^(https?:)?\/\//.test(v) || v.indexOf('/') >= 0) return v;
   return dir + v;
 }
-async function loadData() {
-  const [lin, pil, ins] = await Promise.all(['lineas', 'piletas', 'insumos'].map(getCsv));
-  PALETTES = {}; LINE_DEFS = []; LINE_LABEL = {}; WARRANTY = {}; MODELS = [];
+// Pide las fotos de Cloudinary achicadas a `w` px y en el formato más liviano para cada navegador. Las demás quedan igual.
+// Si el link ya trae transformaciones (antes de /v123/), se respetan. Los firmados (s--...) no se pueden tocar.
+function fotoAncho(url, w) {
+  const c = url.match(/^((?:https?:)?\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(?!s--)(.*?\/(?=v\d+\/))?(.+)$/);
+  return c ? c[1] + (c[2] || '') + 'f_auto,q_auto,c_limit,w_' + w + '/' + c[3] : url;
+}
+// Fotos de assets/img/cat/ que tienen una imagen por color en assets/img/cat/c/ (nombre-1.webp, nombre-2.webp...) y cuántas son.
+// Las que no están acá usan la misma foto para todos los colores.
+const VARIANTES = {};
+'clasica-s clasica-m clasica-xl clasica-max solarium-m solarium-l solarium-xl solarium-spa solarium-max mini-m mini-m-b mini-260 mini-330 mini-360 mini-360d'.split(' ').forEach(n => { VARIANTES['assets/img/cat/e-' + n + '.webp'] = 3; });
+'x300 r460 r700 s530 s601 eco700 s701 s650 s702 s800 s950 m400 m465 m710'.split(' ').forEach(n => { VARIANTES['assets/img/cat/p-' + n + '.webp'] = 1; });
+const HOJAS = ['lineas', 'piletas', 'insumos', 'obras'];
+// Arma los datos a partir del texto de los 4 CSV, sin tocar los que están en uso. Si no sirven, tira error.
+function armarDatos(textos) {
+  const [lin, pil, ins, obr] = HOJAS.map(n => parseCsv(textos[n]));
+  const PALETTES = {}, LINE_DEFS = [], LINE_LABEL = {}, WARRANTY = {}, MODELS = [];
   lin.forEach(r => {
     if (!r.linea) return;
     const cols = (r.colores || '').split(/[\s,;|]+/).filter(c => /^#[0-9a-f]{3,8}$/i.test(c));
@@ -146,9 +159,23 @@ async function loadData() {
     if (!m.photos.length) m.photos = ['assets/img/sin-foto.svg'];
     MODELS.push(m);
   });
-  SHOP = { pileta: ins.filter(r => r.nombre && !csvNo(r.visible)).map(r => ({ name: r.nombre, desc: r.descripcion || '', img: imgUrl(r.foto, 'assets/img/insumos/'), alt: r.texto_alternativo || r.nombre })) };
+  const SHOP = { pileta: ins.filter(r => r.nombre && !csvNo(r.visible)).map(r => ({ name: r.nombre, desc: r.descripcion || '', img: fotoAncho(imgUrl(r.foto, 'assets/img/insumos/'), 800), alt: r.texto_alternativo || r.nombre })) };
+  const OBRAS = obr.filter((r, i) => {
+    if (csvNo(r.visible)) return false;
+    if (!r.foto && !r.titulo) { console.warn('Fila ' + (i + 2) + ' de obras ignorada (falta la foto y el título):', r); return false; }
+    return true;
+  }).map(r => ({ img: fotoAncho(imgUrl(r.foto, 'assets/img/'), 1400), place: r.lugar || '', title: r.titulo || '', extras: r.extras || '' }));
   if (!LINE_DEFS.length || !MODELS.length) throw new Error('Las planillas no tienen líneas o piletas válidas');
+  return { PALETTES, LINE_DEFS, LINE_LABEL, WARRANTY, MODELS, SHOP, OBRAS };
 }
+function usarDatos(d) { ({ PALETTES, LINE_DEFS, LINE_LABEL, WARRANTY, MODELS, SHOP, OBRAS } = d); }
+// Lo mínimo para dibujar el header, el hero y el planificador antes de tener el catálogo
+const DATOS_INICIALES = {
+  lineas: 'linea,nombre_visible,garantia_anios,colores,categorias\nEcoLine,ECO LINE,5,#0DB2E4 #F4F5EC #F2DCB2 #C1F27C,\nPremium,PREMIUM,8,#58C0E0 #E0D8C8,Solárium',
+  piletas: 'id,linea,categoria,nombre,largo_cm,ancho_cm,prof_cm,escalones,capacidad_l,solarium,solarium_med,fotos\np-m400,Premium,Solárium,M400,400,230,140,4,8000,si,"1,40 m",assets/img/cat/p-m400.webp',
+  insumos: '',
+  obras: ''
+};
 // Modelo que usa el planificador y el hero cuando nadie eligió otro
 const DEFAULT_MODEL_ID = () => (MODELS.find(m => m.id === 'p-m400') || MODELS.find(m => m.solarium) || MODELS[0]).id;
 const SORTS = [
@@ -263,34 +290,32 @@ function wave(top, bottom, i, flip) {
   d += ' V80 H0 Z';
   let d2 = `M0 46 Q${per / 4} ${46 + amp} ${per / 2} 46`;
   for (let x = per / 2; x < 2880; x += per / 2) d2 += ` T${x + per / 2} 46`;
-  d2 += ' V80 H0 Z';
+  d2 += ' V66 H0 Z'; // la onda celeste termina antes del borde, tapada por la de adelante
   const svg = (dd, op, dur, rev) => h('svg', { viewBox: '0 0 2880 80', preserveAspectRatio: 'none', style: { position: 'absolute', left: 0, bottom: 0, width: '200%', height: '100%', animation: `acuaWave ${dur}s linear infinite${rev ? ' reverse' : ''}` } }, h('path', { d: dd, fill: op }));
-  return h('div', { style: { position: 'relative', height: 72, background: top, overflow: 'hidden', lineHeight: 0 } },
+  // Para que no quede una línea en el corte con medidas fraccionarias (escala, zoom): la base es un bloque liso del color
+  // de la sección que sigue, y la onda se monta 2px sobre la sección de arriba y la de abajo.
+  return h('div', { style: { position: 'relative', zIndex: 1, height: 'calc(4.5rem + 4px)', margin: '-2px 0', background: `linear-gradient(${top} 78%, ${bottom} 78%)`, overflow: 'hidden', lineHeight: 0 } },
     svg(d2, CEL, 22 + i * 2, true),
     h('div', { style: { position: 'absolute', inset: 0, opacity: 1 } }, svg(d, bottom, 16 + i * 3, false)));
 }
 
 const ICONS = {
-  dig: h('svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M3 20h18' }), h('path', { d: 'M6 20v-5h12v5' }), h('path', { d: 'M14 4l4 4-6 6' })),
-  pool: h('svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('rect', { x: 3, y: 5, width: 18, height: 12, rx: 3 }), h('path', { d: 'M3 13c2 0 2-1.5 4.5-1.5S10 13 12 13s2-1.5 4.5-1.5S19 13 21 13' }), h('path', { d: 'M8 17v3M16 17v3' })),
-  check: h('svg', { width: 28, height: 28, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2' }), h('path', { d: 'M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2' }), h('path', { d: 'M8 7l3 3 5-6' }))
+  dig: h('svg', { width: '1.75rem', height: '1.75rem', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M3 20h18' }), h('path', { d: 'M6 20v-5h12v5' }), h('path', { d: 'M14 4l4 4-6 6' })),
+  pool: h('svg', { width: '1.75rem', height: '1.75rem', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('rect', { x: 3, y: 5, width: 18, height: 12, rx: 3 }), h('path', { d: 'M3 13c2 0 2-1.5 4.5-1.5S10 13 12 13s2-1.5 4.5-1.5S19 13 21 13' }), h('path', { d: 'M8 17v3M16 17v3' })),
+  check: h('svg', { width: '1.75rem', height: '1.75rem', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 2, strokeLinecap: 'round', strokeLinejoin: 'round' }, h('path', { d: 'M2 15c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2' }), h('path', { d: 'M2 20c2.5 0 2.5-2 5-2s2.5 2 5 2 2.5-2 5-2 2.5 2 5 2' }), h('path', { d: 'M8 7l3 3 5-6' }))
 };
 
+
+// Años de garantía según la planilla (el número de respaldo se usa si la línea no está cargada)
+const garantia = (linea, respaldo) => WARRANTY[linea] || respaldo;
 
 const FAQS = [
   { q: '¿Cuánto tarda la instalación?', a: 'Depende del modelo, del tipo de pileta (fibra u hormigón) y de las condiciones del terreno. Te damos el plazo estimado junto con el presupuesto. Plazo de referencia: a completar.' },
   { q: '¿Qué pasa si tengo poco patio?', a: 'La Mini Piscina M (3,50 × 2,00 m) viene con equipamiento completo instalado y lista para usar, y la Premium X300 mide 3,00 × 2,00 m. Probá el planificador de esta página: cargás las medidas de tu patio y ves qué modelos entran, a escala.' },
-  { q: '¿Qué diferencia hay entre EcoLine y Premium?', a: 'Son las dos líneas de piscinas de fibra que ofrecemos. EcoLine tiene las familias Clásica, Solárium y Mini Piscina. Premium tiene Exclusivo, Rectas y Solárium. Podés filtrarlas en el catálogo.' },
+  { q: '¿Qué diferencia hay entre EcoLine y Premium?', a: () => `Solo la garantía: EcoLine tiene ${garantia('EcoLine', 5)} años y Premium, ${garantia('Premium', 8)} años. La calidad es la misma en las dos líneas.` },
   { q: '¿En qué colores vienen?', a: 'Según el catálogo, la línea ECO LINE está disponible en 4 colores y la línea PREMIUM en 2. Podés verlos en la ficha de cada modelo.' },
   { q: '¿Puedo instalar si alquilo?', a: 'Sí. Las minipiscinas son una opción pensada para quienes alquilan o tienen poco espacio. Consultanos por WhatsApp y vemos juntos cuál te conviene.' },
   { q: '¿Cómo cuido mi pileta?', a: 'Hacé funcionar el filtro todos los días, controlá el pH y el cloro con un kit de medición, limpiá el fondo con el barrefondos y sacá hojas con el sacahojas. En el local tenés todos los insumos y te asesoramos.' }
-];
-
-const OBRAS = [
-  { slot: 'obra-quintas-arguello', img: 'assets/img/obra-quintas-arguello.webp', place: 'Quintas de Argüello', title: 'Piscina de Hormigón · 4,50 × 2,50 Solárium', extras: 'Adicionales: cascada · solárium seco · luces RGB premium', rows: 'span 2' },
-  { slot: 'obra-irregular', img: 'assets/img/obra-irregular.webp', place: '', title: 'Piscina de Hormigón · Medidas irregulares 6,0 × 5,0 × 3,5 × 2,5', extras: 'Adicionales: luces RGB · conexiones A/C · cascada · solárium y banco', rows: 'span 2' },
-  { slot: 'obra-corzuelas', img: 'assets/img/obra-corzuelas.webp', place: 'Barrio Las Corzuelas', title: 'Fibra de vidrio Premium · Línea Solárium G 6,30 × 3,10', rows: 'span 2' },
-  { slot: 'obra-7soles', img: 'assets/img/obra-7soles-real.webp', place: 'Country 7 Soles', title: 'Piscina de material 5 × 2,5 + solárium húmedo 2,5 × 1,5', extras: 'Adicionales: conexión para climatizar · luces RGB con control remoto', rows: 'span 2' },
 ];
 
 /* ---------- 3. App ---------- */
@@ -324,15 +349,44 @@ class Landing {
     this.io = new IntersectionObserver(es => es.forEach(en => {
       if (en.isIntersecting) { en.target.style.opacity = 1; en.target.style.transform = 'none'; this.io.unobserve(en.target); }
     }), { threshold: 0.12, rootMargin: '0px 0px -40px 0px' });
-    this.scan();
+    this.scan(true);
     this._t = setTimeout(() => this.scan(), 400);
   }
 
+  // Cambia los datos con la app andando y acomoda solo lo que ya no existe; el resto del estado queda igual
+  cambiarDatos(d) {
+    const s = this.state, viejas = PALETTES, planAntes = MODELS.find(m => m.id === s.planModel);
+    const pedido = MODELS.find(m => this.modelLabel(m) === s.form.modelo);
+    const obraAbierta = s.lb != null && OBRAS.filter(x => x.img)[s.lb];
+    usarDatos(d);
+    const busca = id => MODELS.find(m => m.id === id), p = {};
+    // El color elegido se sigue por su valor, por si en la planilla cambió el orden
+    const color = (linea, i) => {
+      const hex = (viejas[linea] || [])[i], pal = PALETTES[linea] || [];
+      return pal[i] === hex ? i : Math.max(0, pal.indexOf(hex));
+    };
+    p.colorIdx = Object.fromEntries(LINE_DEFS.map(l => [l.id, color(l.id, s.colorIdx[l.id] || 0)]));
+    p.modelColor = {};
+    Object.keys(s.modelColor || {}).forEach(id => { const m = busca(id); if (m) p.modelColor[id] = color(m.line, s.modelColor[id]); });
+    const def = LINE_DEFS.find(l => l.id === s.line);
+    if (!def) { p.line = LINE_DEFS[0].id; p.cat = 'Todas'; }
+    else if (def.cats.indexOf(s.cat) < 0) p.cat = 'Todas';
+    const plan = busca(s.planModel);
+    if (!plan) p.planModel = DEFAULT_MODEL_ID();
+    if (!plan || !planAntes || plan.L !== planAntes.L || plan.W !== planAntes.W) p.pos = null;
+    if (s.ficha && !busca(s.ficha)) p.ficha = null;
+    if (obraAbierta) { const i = OBRAS.filter(x => x.img).findIndex(x => x.img === obraAbierta.img); p.lb = i < 0 ? null : i; }
+    if (pedido) { const m = busca(pedido.id); p.form = { ...s.form, modelo: m ? this.modelLabel(m) : 'Todavía no sé' }; }
+    this.setState(p);
+  }
+
   // Animaciones de entrada: elementos con data-reveal aparecen al entrar en pantalla
-  scan() {
+  // (salvo lo que ya se ve al cargar: esconderlo para animarlo haría parpadear la página)
+  scan(inicio) {
     if (!this.io) return;
     document.querySelectorAll('[data-reveal]:not([data-rv])').forEach(el => {
       el.setAttribute('data-rv', '1');
+      if (inicio) { const r = el.getBoundingClientRect(); if (r.top < window.innerHeight && r.bottom > 0) return; }
       const d = +(el.getAttribute('data-delay') || 0), k = el.getAttribute('data-reveal');
       el.style.opacity = 0;
       el.style.transform = k === 'left' ? 'translateX(-32px)' : k === 'scale' ? 'scale(.94)' : 'translateY(32px)';
@@ -344,7 +398,7 @@ class Landing {
   model(id) { return MODELS.find(m => m.id === id) || MODELS.find(m => m.id === DEFAULT_MODEL_ID()); }
   cIdx(m) { const o = (this.state.modelColor || {})[m.id]; return o != null ? o : (this.state.colorIdx[m.line] || 0); }
   hex(m) { m = m || this.model(this.state.planModel); return PALETTES[m.line][this.cIdx(m)]; }
-  photoSrc(src, i) { return i && src.indexOf('assets/img/cat/') === 0 ? src.replace('assets/img/cat/', 'assets/img/cat/c/').replace('.webp', '-' + i + '.webp') : src; }
+  photoSrc(src, i) { return i && i <= VARIANTES[src] ? src.replace('assets/img/cat/', 'assets/img/cat/c/').replace('.webp', '-' + i + '.webp') : src; }
   setModelColor(id, i) { this.setState({ modelColor: { ...(this.state.modelColor || {}), [id]: i } }); }
   // Aplica un color a un grupo de modelos (categoría visible o línea completa)
   setGroupColor(line, models, i, wholeLine) {
@@ -381,20 +435,24 @@ class Landing {
   }
   goPlan(id) {
     this.setState({ planModel: id, pos: null, ficha: null });
-    const el = document.getElementById('patio');
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+    const el = document.getElementById('patio'), plano = this.state.w < 1100 && document.querySelector('.patio-7'); // en el celular va directo al plano
+    if (plano) window.scrollTo({ top: plano.getBoundingClientRect().top + window.scrollY - rem(70), behavior: 'smooth' });
+    else if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - rem(70), behavior: 'smooth' });
   }
 
   buildPlan() {
     const m = this.planM(), { PL, PW } = this.dims(), hex = this.hex(m);
-    const M = 100, CW = Math.max(PL, m.L) + 2 * M, CH = Math.max(PW, m.W) + 2 * M;
+    const BL = Math.max(PL, m.L), BW = Math.max(PW, m.W), fs = Math.max(20, (Math.max(BL, BW) + 200) / 30);
+    const M = Math.ceil(fs * 2), CW = BL + 2 * M, CH = BW + 2 * M; // M: margen alrededor del patio, lo justo para los rótulos
     const p = this.pos();
-    const fs = Math.max(20, Math.max(CW, CH) / 30);
     const zx = p.x - GAP, zy = p.y - GAP, zw = m.L + 2 * GAP, zh = m.W + 2 * GAP;
     const bad = zx < 0 || zy < 0 || zx + zw > PL || zy + zh > PW;
     const grid = [];
-    for (let gx = -M; gx <= CW - M; gx += 100) grid.push(h('line', { key: 'gx' + gx, x1: gx, y1: -M, x2: gx, y2: CH - M, stroke: 'rgba(158,233,248,.14)', strokeWidth: fs * 0.06 }));
-    for (let gy = -M; gy <= CH - M; gy += 100) grid.push(h('line', { key: 'gy' + gy, x1: -M, y1: gy, x2: CW - M, y2: gy, stroke: 'rgba(158,233,248,.14)', strokeWidth: fs * 0.06 }));
+    // El fondo y la cuadrícula siguen más allá del patio para llenar el recuadro, sea cual sea su proporción
+    const cien = v => Math.ceil(v / 100) * 100, EX = cien(M + Math.max(0, (this.state.w < 1100 ? 5 : 2.6) * CH - CW) / 2), EY = cien(M + Math.max(0, CW - CH) / 2);
+    const X0 = -EX, X1 = BL + EX, Y0 = -EY, Y1 = BW + EY;
+    for (let gx = X0; gx <= X1; gx += 100) grid.push(h('line', { key: 'gx' + gx, x1: gx, y1: Y0, x2: gx, y2: Y1, stroke: 'rgba(158,233,248,.14)', strokeWidth: fs * 0.06 }));
+    for (let gy = Y0; gy <= Y1; gy += 100) grid.push(h('line', { key: 'gy' + gy, x1: X0, y1: gy, x2: X1, y2: gy, stroke: 'rgba(158,233,248,.14)', strokeWidth: fs * 0.06 }));
     const gaps = [
       { k: 'l', v: zx, x1: 0, y1: p.y + m.W / 2, x2: zx, y2: p.y + m.W / 2 },
       { k: 'r', v: PL - zx - zw, x1: zx + zw, y1: p.y + m.W / 2, x2: PL, y2: p.y + m.W / 2 },
@@ -427,9 +485,9 @@ class Landing {
     return h('svg', {
       'data-plan': '', viewBox: `${-M} ${-M} ${CW} ${CH}`,
       onPointerMove: onMove, onPointerUp: onUp, onPointerCancel: onUp,
-      style: { width: '100%', height: 'auto', maxHeight: '72vh', display: 'block', touchAction: 'none', userSelect: 'none' }
+      style: { width: '100%', height: 'var(--plano-alto, auto)', maxHeight: 'var(--plano-max, 72vh)', display: 'block', borderRadius: 12, touchAction: 'none', userSelect: 'none' }
     },
-      h('rect', { x: -M, y: -M, width: CW, height: CH, fill: '#0D3572' }),
+      h('rect', { x: X0, y: Y0, width: X1 - X0, height: Y1 - Y0, fill: '#0D3572' }),
       grid,
       floorG(PL, PW, this.state.floor || 'plano', fs),
       h('text', { x: PL / 2, y: -fs * 0.9, fill: '#fff', fontSize: fs * 0.95, fontWeight: 800, textAnchor: 'middle', fontFamily: 'Archivo' }, 'Largo ' + m2(PL) + ' m'),
@@ -456,7 +514,7 @@ class Landing {
       this.setState({ form, ficha: null, menu: false });
       setTimeout(() => {
         const el = document.getElementById('contacto');
-        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' });
+        if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - rem(70), behavior: 'smooth' });
         setTimeout(() => { const n = document.getElementById('form-nombre'); if (n) n.focus({ preventScroll: true }); }, 700);
       }, 30);
     };
@@ -464,9 +522,9 @@ class Landing {
 
   planDims(m) {
     return [
-      { id: 'agua', k: 'Espejo de agua', v: m2(m.L - 2 * ALERO) + ' × ' + m2(m.W - 2 * ALERO) + ' m' },
-      { id: 'ext', k: 'Medida exterior', v: m2(m.L) + ' × ' + m2(m.W) + ' m' },
-      { id: 'los', k: 'Loseta a loseta aprox.', v: m2(m.L + 2 * GAP) + ' × ' + m2(m.W + 2 * GAP) + ' m' }
+      { id: 'agua', k: 'Espejo de agua', corto: 'Agua', v: m2(m.L - 2 * ALERO) + ' × ' + m2(m.W - 2 * ALERO) + ' m' },
+      { id: 'ext', k: 'Medida exterior', corto: 'Exterior', v: m2(m.L) + ' × ' + m2(m.W) + ' m' },
+      { id: 'los', k: 'Loseta a loseta aprox.', corto: 'Con loseta', v: m2(m.L + 2 * GAP) + ' × ' + m2(m.W + 2 * GAP) + ' m' }
     ];
   }
 
@@ -477,6 +535,7 @@ class Landing {
     if (open && !this._lbKey) {
       this._lbKey = e => {
         if (this.state.lb == null) return;
+        const n = OBRAS.filter(x => x.img).length; // las obras pueden cambiar cuando contesta el Sheet
         if (e.key === 'Escape') this.setState({ lb: null });
         if (e.key === 'ArrowRight') this.setState({ lb: (this.state.lb + 1) % n });
         if (e.key === 'ArrowLeft') this.setState({ lb: (this.state.lb - 1 + n) % n });
@@ -489,7 +548,7 @@ class Landing {
       lb: { place: o.place || '', hasPlace: !!o.place, title: o.title || '', extras: o.extras || '', hasExtras: !!o.extras },
       lbCount: open ? (i + 1) + ' / ' + n : '',
       lbImg: open ? h('img', { key: o.img, src: o.img, alt: o.title, onClick: e => e.stopPropagation(),
-        style: { maxWidth: 'min(1200px, 100%)', maxHeight: 'calc(100vh - 200px)', objectFit: 'contain', borderRadius: 18, boxShadow: '0 40px 100px -20px rgba(0,0,0,.7)', animation: 'acuaZoom .45s cubic-bezier(.2,.7,.2,1)' } }) : null
+        style: { maxWidth: 'min(75rem, 100%)', maxHeight: 'calc(100vh - 12.5rem)', objectFit: 'contain', borderRadius: 18, boxShadow: '0 40px 100px -20px rgba(0,0,0,.7)', animation: 'acuaZoom .45s cubic-bezier(.2,.7,.2,1)' } }) : null
     };
   }
 
@@ -513,14 +572,14 @@ class Landing {
     if (!fitsAll) {
       const alt = [...MODELS].sort((a, b) => b.L * b.W - a.L * a.W).find(x => PL >= x.L + 2 * GAP && PW >= x.W + 2 * GAP);
       return Object.assign({}, badS, {
-        title: 'No entra en tu patio',
+        title: 'No entra en tu patio', corto: alt ? '' : 'Consultanos por hormigón',
         text: `El ${m.name} necesita ${m2(needL)} × ${m2(needW)} m de loseta a loseta.` + (alt ? ` En tu patio entra el ${alt.name}.` : ' Consultanos por una pileta de hormigón a medida.'),
         hasSuggest: !!alt, suggestLabel: alt ? 'Probar con ' + alt.name : '',
         onSuggest: () => alt && this.setState({ planModel: alt.id, pos: null })
       });
     }
     if (!fitsPos) return Object.assign({}, badS, { title: 'Se sale del espacio', text: 'La pileta entra, pero en esta posición la loseta se sale del patio. Arrastrala hacia adentro.', hasSuggest: true, suggestLabel: 'Ubicar en el centro', onSuggest: () => this.setState({ pos: null }) });
-    return Object.assign({}, okS, { title: '¡Entra en tu patio!', text: `Ocupa ${m2(needL)} × ${m2(needW)} m de loseta a loseta. Te quedan libres ${((PL * PW - needL * needW) / 10000).toFixed(1).replace('.', ',')} m² aprox. de patio.`, hasSuggest: false, suggestLabel: '', onSuggest: null });
+    return Object.assign({}, okS, { title: '¡Entra en tu patio!', corto: `Quedan ${((PL * PW - needL * needW) / 10000).toFixed(1).replace('.', ',')} m²`, text: `Ocupa ${m2(needL)} × ${m2(needW)} m de loseta a loseta. Te quedan libres ${((PL * PW - needL * needW) / 10000).toFixed(1).replace('.', ',')} m² aprox. de patio.`, hasSuggest: false, suggestLabel: '', onSuggest: null });
   }
 
   renderVals() {
@@ -567,22 +626,22 @@ class Landing {
     }));
     const groupLabel = whole ? 'Colores ' + lineDef.label : 'Colores ' + s.cat;
     const nColors = PALETTES[lineDef.id].length;
-    const cols = Math.max(1, Math.floor((Math.min(s.w - 40, 1240) + 22) / 362));
+    const cols = Math.max(1, Math.floor((Math.min(s.w - rem(40), rem(1240)) + rem(22)) / rem(362)));
     const limit = cols * 3, hasMore = list.length > limit;
     const shown = s.showAll ? list : list.slice(0, limit);
     const toggleAll = () => {
-      if (s.showAll) { const el = document.getElementById('catalogo'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); }
+      if (s.showAll) { const el = document.getElementById('catalogo'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - rem(70), behavior: 'smooth' }); }
       this.setState({ showAll: !s.showAll });
     };
     this._more = { hasMore, label: s.showAll ? 'Ver menos' : `Ver más piletas (${list.length - limit})`, toggleAll };
     const catalog = shown.map(m => ({
-      name: m.name, desc: this.desc(m), lineName: LINE_LABEL[m.line], catName: m.cat, warranty: 'Garantía ' + WARRANTY[m.line] + ' años', photo: this.photoSrc(m.photos[0], this.cIdx(m)),
+      name: m.name, desc: this.desc(m), lineName: LINE_LABEL[m.line], catName: m.cat, warranty: 'Garantía ' + WARRANTY[m.line] + ' años', photo: fotoAncho(this.photoSrc(m.photos[0], this.cIdx(m)), 800),
       cdots: PALETTES[m.line].map((hx, i) => ({ hex: hx, name: `Color ${i + 1} de ${PALETTES[m.line].length}`, pick: () => this.setModelColor(m.id, i), ring: i === this.cIdx(m) ? `0 0 0 2px #fff, 0 0 0 4px ${BLUE}` : '0 0 0 1px rgba(10,42,94,.25)' })),
       hasPrice: !!m.price, price: m.price ? '$ ' + lts(m.price) : '',
       dims: m2(m.L) + ' × ' + m2(m.W) + ' m', depth: (m.D < 100 ? m.D + ' cm' : m2(m.D) + ' m'),
       capLabel: m.cap ? 'Capacidad' : 'Profundidad', cap: m.cap ? lts(m.cap) + ' L' : (m.D < 100 ? m.D + ' cm' : m2(m.D) + ' m'),
       colorsTxt: nColors + ' colores', dots: PALETTES[m.line].map(hx => ({ hex: hx })),
-      openFicha: () => this.setState({ ficha: m.id, fichaPhoto: 0 }), tryPlan: () => this.goPlan(m.id), goContact: this.goContact(this.modelLabel(m)),
+      openFicha: () => this.setState({ ficha: m.id, fichaPhoto: 0, fichaPlano: false }), tryPlan: () => this.goPlan(m.id), goContact: this.goContact(this.modelLabel(m)),
       wa: wa(`Hola Acua Piscinas! Quiero información y presupuesto de la pileta ${LINE_LABEL[m.line]} · ${m.cat} · ${m.name}.`)
     }));
 
@@ -599,19 +658,21 @@ class Landing {
       if (m.price) specs.unshift({ k: 'Precio', v: '$ ' + lts(m.price) });
       specs.push({ k: 'Terreno mínimo sugerido', v: m2(m.L + 60) + ' × ' + m2(m.W + 60) + ' m' });
       const cIdx = this.cIdx(m);
-      const gallery = [...m.photos.map(p => ({ src: this.photoSrc(p, cIdx), cap: 'Imagen del catálogo · color ' + (cIdx + 1) + ' de ' + PALETTES[m.line].length })), ...(m.img ? [{ src: m.img, cap: 'Instalación real · ' + (m.imgCaption || '') }] : [])];
+      const gallery = [...m.photos.map(p => ({ src: this.photoSrc(p, cIdx), cap: 'Imagen del catálogo' + (cIdx <= VARIANTES[p] ? ' · color ' + (cIdx + 1) + ' de ' + PALETTES[m.line].length : '') })), ...(m.img ? [{ src: m.img, cap: 'Instalación real · ' + (m.imgCaption || '') }] : [])];
       const pi = Math.min(s.fichaPhoto || 0, gallery.length - 1), mhex = this.hex(m);
       specs.unshift({ k: 'Línea', v: LINE_LABEL[m.line] }, { k: 'Categoría', v: m.cat });
       specs.push({ k: 'Colores disponibles', v: String(PALETTES[m.line].length) });
       specs.push({ k: 'Garantía', v: WARRANTY[m.line] + ' años' });
       ficha = {
         name: m.name, desc: this.desc(m), lineLabel: LINE_LABEL[m.line] + ' · ' + m.cat, warranty: WARRANTY[m.line] + ' años de garantía',
-        svgBig: catalogSvg(m, mhex), photo: gallery[pi].src, photoCap: gallery[pi].cap,
-        thumbs: gallery.map((g, i) => ({ src: g.src, pick: () => this.setState({ fichaPhoto: i }), bd: i === pi ? '#19C3E6' : '#DCE9F5' })),
+        svgBig: catalogSvg(m, mhex), photo: fotoAncho(gallery[pi].src, 1400), photoCap: gallery[pi].cap,
+        thumbs: gallery.map((g, i) => ({ src: fotoAncho(g.src, 200), pick: () => this.setState({ fichaPhoto: i }), bd: i === pi ? '#19C3E6' : '#DCE9F5' })),
         hasThumbs: gallery.length > 1,
         colors: this.colorsFor(m.line, false, m), colorLabel: this.colorLabel(m.line, m),
         photoNote: 'El color se aplica solo a este modelo. La imagen es una representación del color sobre el render del catálogo.',
-        specs: specs.map(x => ({ ...x, tag: '' })),
+        // En el celular los datos van en cuadritos: los de nombre largo ocupan toda la fila y los que ya están en el encabezado no se repiten
+        specs: specs.map(x => ({ ...x, tag: '', cls: ['Línea', 'Categoría', 'Garantía', 'Colores disponibles'].indexOf(x.k) >= 0 ? ' ficha-repetida' : x.k.length > 16 ? ' ficha-ancha' : '' })),
+        verPlano: !!s.fichaPlano, vistas: [['Foto', false], ['Plano a escala', true]].map(([label, v]) => ({ label, on: !!s.fichaPlano === v, pick: () => this.setState({ fichaPlano: v }) })),
         tryPlan: () => this.goPlan(m.id), goContact: this.goContact(this.modelLabel(m), `Color elegido: ${cIdx + 1} de ${PALETTES[m.line].length} del catálogo.`),
         wa: wa(`Hola Acua Piscinas! Quiero presupuesto de la pileta ${LINE_LABEL[m.line]} · ${m.cat} · ${m.name}, color ${cIdx + 1} de ${PALETTES[m.line].length} del catálogo.`)
       };
@@ -621,7 +682,7 @@ class Landing {
     const setNum = k => e => { const v = parseFloat(String(e.target.value).replace(',', '.')); if (!isNaN(v)) this.setState({ [k]: v, pos: null }); };
 
     const faqs = FAQS.map((f, i) => ({
-      ...f, delay: i * 80, toggle: () => this.setState({ faq: s.faq === i ? -1 : i }),
+      ...f, a: typeof f.a === 'function' ? f.a() : f.a, delay: i * 80, toggle: () => this.setState({ faq: s.faq === i ? -1 : i }),
       rows: s.faq === i ? '1fr' : '0fr', rot: s.faq === i ? 45 : 0,
       bg: s.faq === i ? 'rgba(25,195,230,.12)' : 'rgba(255,255,255,.04)'
     }));
@@ -658,7 +719,7 @@ class Landing {
       cartSent: () => setTimeout(() => setCart({}), 300) && this.setState({ cartOpen: false })
     };
     const shopToggle = () => {
-      if (this.state.shopAll) { const el = document.getElementById('insumos'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 70, behavior: 'smooth' }); }
+      if (this.state.shopAll) { const el = document.getElementById('insumos'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - rem(70), behavior: 'smooth' }); }
       this.setState({ shopAll: !this.state.shopAll });
     };
     this._shopMore = { shopHasMore: SHOP.pileta.length > SHOP_LIMIT, shopExpanded: s.shopAll ? 'true' : 'false', shopMoreLabel: s.shopAll ? 'Ver menos' : 'Ver más insumos', shopArrowRot: s.shopAll ? 180 : 0, shopToggle };
@@ -685,15 +746,15 @@ class Landing {
     const heroCard = h('a', { href: '#patio', style: { display: 'block', textDecoration: 'none', color: '#fff', animation: 'acuaFloat 7s ease-in-out infinite' } },
       h('div', { style: { position: 'relative', overflow: 'hidden', background: 'rgba(10,42,94,.62)', backdropFilter: 'blur(14px)', border: '1px solid rgba(255,255,255,.18)', borderRadius: 28, padding: 18, boxShadow: '0 40px 80px -30px rgba(0,0,0,.6)' } },
         h('div', { style: { position: 'absolute', top: 0, bottom: 0, width: '40%', background: 'linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent)', animation: 'acuaShine 6s ease-in-out infinite', pointerEvents: 'none' } }),
-        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '0 4px' } },
-          h('span', { style: { fontWeight: 800, fontSize: 12, letterSpacing: '.14em', textTransform: 'uppercase', color: '#9EE9F8' } }, 'Tu patio · a escala'),
-          h('span', { style: { fontWeight: 800, fontSize: 12, background: CEL, color: NAVY, borderRadius: 999, padding: '5px 10px' } }, '¡Entra!')),
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, padding: '0 .25rem' } },
+          h('span', { style: { fontWeight: 800, fontSize: 'max(var(--fs-min), .75rem)', letterSpacing: '.14em', textTransform: 'uppercase', color: '#9EE9F8' } }, 'Tu patio · a escala'),
+          h('span', { style: { fontWeight: 800, fontSize: 'max(var(--fs-min), .75rem)', background: CEL, color: NAVY, borderRadius: 999, padding: '.3125rem .625rem' } }, '¡Entra!')),
         h('svg', { viewBox: '-100 -100 800 600', style: { width: '100%', display: 'block', borderRadius: 16, background: '#0D3572' } },
           teaserLines,
           h('rect', { x: 0, y: 0, width: 600, height: 400, fill: 'rgba(158,233,248,.07)', stroke: '#fff', strokeWidth: 5 }),
           h('rect', { x: hx - 30, y: hy - 30, width: heroPlanM.L + 60, height: heroPlanM.W + 60, rx: 24, fill: 'rgba(25,195,230,.1)', stroke: CEL, strokeWidth: 5, strokeDasharray: '16 10' }),
           poolG('hero', hx, hy, heroPlanM.L, heroPlanM.W, hex, true)),
-        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, marginTop: 14, padding: '0 4px' } },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', gap: 12, marginTop: 14, padding: '0 .25rem' } },
           h('div', null,
             h('div', { style: { fontWeight: 900, fontStretch: '115%', fontSize: 22, textTransform: 'uppercase' } }, 'Premium · M400'),
             h('div', { style: { fontSize: 13, color: 'rgba(255,255,255,.7)' } }, 'En un patio de 6,00 × 4,00 m')),
@@ -701,7 +762,7 @@ class Landing {
 
     const waFab = h('a', { href: wa('Hola Acua Piscinas! Quería hacer una consulta.'), target: '_blank', rel: 'noopener', 'aria-label': 'WhatsApp',
       style: { position: 'fixed', right: 20, bottom: 20, zIndex: 60, width: 62, height: 62, borderRadius: '50%', background: '#25D366', display: 'flex', alignItems: 'center', justifyContent: 'center', animation: 'acuaPulse 2.2s ease-out infinite' } },
-      h('svg', { width: 32, height: 32, viewBox: '0 0 24 24', fill: 'none', stroke: '#fff', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' },
+      h('svg', { width: '2rem', height: '2rem', viewBox: '0 0 24 24', fill: 'none', stroke: '#fff', strokeWidth: 1.9, strokeLinecap: 'round', strokeLinejoin: 'round' },
         h('path', { d: 'M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z' }),
         h('path', { d: 'M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2.4-1.8-2.8-2.8l.8-1-1-2z', fill: '#fff', strokeWidth: 1 })));
 
@@ -710,8 +771,8 @@ class Landing {
       isMobile, isDesktop: !isMobile, navLinks,
       navBg: s.scrolled || s.menu ? 'rgba(10,42,94,.96)' : 'transparent',
       navShadow: s.scrolled ? '0 10px 30px -12px rgba(0,0,0,.45)' : 'none',
-      navPad: s.scrolled ? '8px 0' : '16px 0',
-      logoH: s.scrolled ? (isMobile ? '54px' : '72px') : (isMobile ? '78px' : '118px'),
+      navPad: s.scrolled ? '.5rem 0' : '1rem 0',
+      logoH: s.scrolled ? 'var(--logo-s)' : 'var(--logo)',
       menuVisible: isMobile && s.menu, menuIcon: s.menu ? '✕' : '☰',
       toggleMenu: () => this.setState({ menu: !s.menu }), closeMenu: () => this.setState({ menu: false }),
       waGeneral: wa('Hola Acua Piscinas! Quiero pedir un presupuesto.'),
@@ -737,7 +798,7 @@ class Landing {
       patioL: s.patioL, patioW: s.patioW, onPatioL: setNum('patioL'), onPatioW: setNum('patioW'),
       planModel: s.planModel, onPlanModel: e => this.setState({ planModel: e.target.value, pos: null }),
       modelOptions: MODELS.map(m => ({ id: m.id, label: `${LINE_LABEL[m.line]} · ${m.name} · ${m2(m.L)} × ${m2(m.W)} m` })),
-      planSvg: this.buildPlan(), status: this.status(), centerPool: () => this.setState({ pos: null }),
+      planSvg: this.buildPlan(), planInfo: !!s.planInfo, toggleInfo: () => this.setState({ planInfo: !s.planInfo }), status: this.status(), centerPool: () => this.setState({ pos: null }),
       rotatePool: () => this.setState({ planRot: !s.planRot, pos: null }), rotLabel: s.planRot ? 'Vertical' : 'Horizontal',
       steps: [
         { n: '01', delay: 0, icon: ICONS.dig, title: 'Excavación', text: 'Marcamos el terreno según el modelo elegido y hacemos la excavación con las medidas exactas.' },
@@ -747,13 +808,14 @@ class Landing {
       ba: s.ba, baRight: 100 - s.ba,
       baDown: e => { this.baDrag = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (_) {} baSet(e); },
       baMove: e => { if (this.baDrag) baSet(e); }, baUp: () => { this.baDrag = false; },
-      obras: OBRAS.map((o, i) => ({ ...o, delay: i * 90, rows: isMobile ? 'span 1' : o.rows, ph: o.ph || o.title, extras: o.extras || '', hasExtras: !!o.extras, hasPlace: !!o.place,
+      obras: OBRAS.map((o, i) => ({ ...o, delay: i * 90, rows: isMobile ? 'span 1' : 'span 2', hasExtras: !!o.extras, hasPlace: !!o.place,
         hasImg: !!o.img, noImg: !o.img, cursor: o.img ? 'zoom-in' : 'default',
         open: () => { if (o.img) this.setState({ lb: OBRAS.filter(x => x.img).indexOf(o) }); } })),
       shopItems, faqs, ...this._cart, ...this._shopMore,
       form: s.form, formOptions: ['Todavía no sé', ...MODELS.map(m => this.modelLabel(m)), 'Pileta de hormigón', 'Renovación símil Bali'],
       goContactGeneral: this.goContact(null), goContactHormigon: this.goContact('Pileta de hormigón'),
       goContactRenov: this.goContact('Renovación símil Bali'),
+      goHeroHormigon: this.goContact('Pileta de hormigón', 'Quiero presupuesto de una pileta de hormigón.'),
       goContactPlan: this.goContact(this.modelLabel(pm), `Mi patio mide ${m2(PL)} m de largo × ${m2(PW)} m de ancho (lo cargué en el planificador).`),
       onNombre: setForm('nombre'), onLocalidad: setForm('localidad'), onModelo: setForm('modelo'), onMensaje: setForm('mensaje'),
       onSubmit: e => {
@@ -805,6 +867,11 @@ const VIEWS = {
   `;
   },
 
+  hero_opciones(V, H) {
+    return `<a class="inicio-12" href="#catalogo"><span>Fibra de vidrio <span class="inicio-13">→</span></span><span class="inicio-26">Modelos listos para instalar</span></a>
+          <a class="inicio-24" href="#contacto" data-click="${H(V.goHeroHormigon)}"><span>Hormigón <span class="inicio-13">→</span></span><span class="inicio-26">A la medida de tu terreno</span></a>`;
+  },
+
   hero_card(V, H) {
     return `${V.isDesktop ? `
       <div class="inicio-21" data-reveal="scale" data-delay="300">${(V.heroCard || '')}</div>
@@ -824,7 +891,7 @@ const VIEWS = {
           <button class="catalogo-17" data-click="${H(t.pick)}" style="border:2px solid ${esc(t.bd)};background:${esc(t.bg)};color:${esc(t.fg)};box-shadow:${esc(t.shadow)}">
             <span class="catalogo-18">
               <span class="catalogo-19">${esc(t.label)}</span>
-              <span class="catalogo-20" style="color:${esc(t.sub)}">${esc(t.count)} · ${esc(t.cats)}</span>
+              <span class="catalogo-20" style="color:${esc(t.sub)}">${esc(t.count)}<span> · ${esc(t.cats)}</span></span>
             </span>
             <span class="catalogo-21">
               <span class="catalogo-22">
@@ -833,7 +900,7 @@ const VIEWS = {
               <span class="catalogo-24" style="color:${esc(t.sub)}">${esc(t.colorsTxt)}</span>
             </span>
             <span class="catalogo-25" style="background:${esc(t.wBg)};border:1px solid ${esc(t.wBd)}">
-              <span class="catalogo-26" style="background:${esc(t.wIconBg)};color:${esc(t.wIconFg)}"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span>
+              <span class="catalogo-26" style="background:${esc(t.wIconBg)};color:${esc(t.wIconFg)}"><svg width="1.5rem" height="1.5rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span>
               <span class="catalogo-27">
                 <span class="catalogo-28" style="color:${esc(t.wNum)}">${esc(t.years)}</span>
                 <span class="catalogo-29">años de garantía</span>
@@ -841,6 +908,10 @@ const VIEWS = {
             </span>
           </button>
         `).join('')}`;
+  },
+
+  catalogo_lineNote(V, H) {
+    return `<p class="catalogo-53"><span class="catalogo-54"><svg width="1.375rem" height="1.375rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span><strong class="tipos-9">Las dos líneas tienen la misma calidad.</strong> Lo único que cambia es la garantía: EcoLine, ${esc(garantia('EcoLine', 5))} años; Premium, ${esc(garantia('Premium', 8))} años.</span></p>`;
   },
 
   catalogo_lineName(V, H) {
@@ -879,7 +950,7 @@ const VIEWS = {
           <button class="catalogo-35" data-click="${H(m.openFicha)}" aria-label="Ver detalles">
             <img class="catalogo-36" src="${esc(m.photo)}" alt="${esc(m.name)}" loading="lazy">
             <span class="catalogo-37">${esc(m.lineName)}</span>
-            <span class="catalogo-38"><span class="catalogo-39"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span>${esc(m.warranty)}</span></span>
+            <span class="catalogo-38"><span class="catalogo-39"><svg width=".9375rem" height=".9375rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span>${esc(m.warranty)}</span></span>
           </button>
           <div class="catalogo-40">
             <div class="catalogo-18">
@@ -900,7 +971,7 @@ const VIEWS = {
             </div>
             <div class="catalogo-49">
               <button class="catalogo-50" data-click="${H(m.openFicha)}">Ver detalles</button>
-              <a class="catalogo-51" href="#contacto" data-click="${H(m.goContact)}" aria-label="Pedir presupuesto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path></svg></a>
+              <a class="catalogo-51" href="#contacto" data-click="${H(m.goContact)}" aria-label="Pedir presupuesto"><svg width="1.375rem" height="1.375rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path></svg></a>
             </div>
           </div>
         </article>
@@ -934,7 +1005,7 @@ const VIEWS = {
   },
 
   patio_onPlanModel(V, H) {
-    return `<select class="patio-26" data-input="${H(V.onPlanModel)}" value="${esc(V.planModel)}">
+    return `<select class="patio-26" aria-label="Modelo" data-input="${H(V.onPlanModel)}" value="${esc(V.planModel)}">
             ${(V.modelOptions || []).map((o, $i0) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join('')}
           </select>`;
   },
@@ -969,7 +1040,7 @@ const VIEWS = {
   },
 
   patio_rotatePool(V, H) {
-    return `<button class="patio-34" data-click="${H(V.rotatePool)}" title="Rotar pileta"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#19C3E6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Rotar · <span>${esc(V.rotLabel)}</span></button>`;
+    return `<button class="patio-34" data-click="${H(V.rotatePool)}" title="Rotar pileta"><svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="#19C3E6" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path></svg>Rotar · <span>${esc(V.rotLabel)}</span></button>`;
   },
 
   patio_centerPool(V, H) {
@@ -983,7 +1054,7 @@ const VIEWS = {
   patio_planDims(V, H) {
     return `${(V.planDims || []).map((d, $i0) => `
             <button class="patio-37" role="tab" data-click="${H(d.pick)}" style="background:${esc(d.hl)};color:${esc(d.fg)};border:1px solid ${esc(d.bd)};box-shadow:${esc(d.shadow)}">
-              <span class="patio-38">${esc(d.k)}</span>
+              <span class="patio-38">${esc(V.isMobile ? d.corto : d.k)}</span>
               <span class="patio-39">${esc(d.v)}</span>
             </button>
           `).join('')}`;
@@ -991,6 +1062,28 @@ const VIEWS = {
 
   patio_planSvg(V, H) {
     return `${(V.planSvg || '')}`;
+  },
+
+  // Solo celular: lo que va encima del plano (Rotar, Centrar, leyenda) y el aviso de una línea pegado abajo
+  patio_hud(V, H) {
+    const ico = d => `<svg width="1.25rem" height="1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    return !V.isMobile ? '' : `<div class="patio-42">
+          <button class="patio-43" data-click="${H(V.rotatePool)}" aria-label="Rotar pileta" title="Rotar">${ico('<path d="M21 12a9 9 0 1 1-3-6.7"></path><path d="M21 4v5h-5"></path>')}</button>
+          <button class="patio-43" data-click="${H(V.centerPool)}" aria-label="Centrar pileta" title="Centrar">${ico('<circle cx="12" cy="12" r="6"></circle><path d="M12 2v5M12 17v5M2 12h5M17 12h5"></path>')}</button>
+        </div>
+        ${V.planInfo ? `<div class="patio-44" id="plano-info" data-click="${H(V.toggleInfo)}">
+          <strong>${esc(V.status.text)}</strong>
+          <span class="patio-19"><span class="patio-20"></span>Cuadrícula de 1 m</span>
+          <span class="patio-19"><span class="patio-21"></span>Loseta de 50 cm</span>
+          <span class="patio-19"><span class="patio-22"></span>Borde exterior (tocá "Exterior")</span>
+          <span class="patio-19"><span class="patio-23"></span>No entra / se sale</span>
+          <span>Espejo de agua: medida exterior − 40 cm, por los aleros de 20 cm.</span>
+        </div>` : ''}
+        <div class="patio-45" style="background:linear-gradient(${esc(V.status.bg)},${esc(V.status.bg)}),#0A2A5E;border-color:${esc(V.status.bd)}">
+          <span class="patio-46" role="status"><b style="color:${esc(V.status.fg)}">${esc(V.status.title)}</b>${V.status.corto ? ` <span>${esc(V.status.corto)}</span>` : ''}</span>
+          ${V.status.hasSuggest ? `<button class="patio-47" data-click="${H(V.status.onSuggest)}">${esc(V.status.suggestLabel)}</button>` : ''}
+          <button class="patio-48" data-click="${H(V.toggleInfo)}" aria-expanded="${V.planInfo}" aria-label="Referencias del plano">${V.planInfo ? '✕' : 'i'}</button>
+        </div>`;
   },
 
   wave_plan(V, H) {
@@ -1045,14 +1138,14 @@ const VIEWS = {
           <figure class="obras-4" data-click="${H(o.open)}" style="cursor:${esc(o.cursor)}">
             ${o.hasImg ? `
               <img class="obras-5" src="${esc(o.img)}" alt="${esc(o.title)}">
-              <span class="obras-6"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></span>
+              <span class="obras-6"><svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></span>
             ` : ''}
             ${o.noImg ? `
               <img class="inicio-3" alt>
             ` : ''}
             <div class="obras-7"></div>
             <figcaption class="obras-8">
-              ${o.hasPlace ? `<span class="obras-9"><svg width="12" height="14" viewBox="0 0 12 14" fill="#19C3E6"><path d="M6 0a6 6 0 0 0-6 6c0 4.2 6 8 6 8s6-3.8 6-8a6 6 0 0 0-6-6zm0 8.2A2.2 2.2 0 1 1 6 3.8a2.2 2.2 0 0 1 0 4.4z"></path></svg><span>${esc(o.place)}</span></span>` : ''}
+              ${o.hasPlace ? `<span class="obras-9"><svg width=".75rem" height=".875rem" viewBox="0 0 12 14" fill="#19C3E6"><path d="M6 0a6 6 0 0 0-6 6c0 4.2 6 8 6 8s6-3.8 6-8a6 6 0 0 0-6-6zm0 8.2A2.2 2.2 0 1 1 6 3.8a2.2 2.2 0 0 1 0 4.4z"></path></svg><span>${esc(o.place)}</span></span>` : ''}
               <span class="obras-10">${esc(o.title)}</span>
               ${o.hasExtras ? `<span class="obras-11">${esc(o.extras)}</span>` : ''}
             </figcaption>
@@ -1143,7 +1236,7 @@ const VIEWS = {
 
   contacto_waGeneral(V, H) {
     return `<a class="contacto-24" href="${esc(V.waGeneral)}" target="_blank" rel="noopener">
-            <span class="contacto-25"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path></svg></span>
+            <span class="contacto-25"><svg width="1.375rem" height="1.375rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 20.5l1.3-4.2A8.5 8.5 0 1 1 8 19.4z"></path></svg></span>
             <span class="inicio-16"><span class="contacto-26">WhatsApp directo</span><span class="contacto-16">351 517 1412</span></span>
           </a>`;
   },
@@ -1242,9 +1335,10 @@ ${(V.waFab || '')}
   ficha(V, H) {
     return `${V.fichaOpen ? `
   <div class="ficha-1" data-click="${H(V.closeFicha)}">
-    <div class="ficha-2" data-click="${H(V.stop)}">
+    <div class="ficha-2${V.ficha.verPlano ? ' ficha-plano' : ''}" data-click="${H(V.stop)}">
       <button class="ficha-3" data-click="${H(V.closeFicha)}" aria-label="Cerrar">✕</button>
       <div class="ficha-4">
+        <div class="ficha-25">${(V.ficha.vistas || []).map(v => `<button class="ficha-26" data-click="${H(v.pick)}" aria-pressed="${v.on}">${esc(v.label)}</button>`).join('')}</div>
         <div class="ficha-5"><img class="ficha-6" src="${esc(V.ficha.photo)}" alt="${esc(V.ficha.name)}"></div>
         <span class="catalogo-48">${esc(V.ficha.photoCap)}</span>
         ${V.ficha.hasThumbs ? `
@@ -1261,13 +1355,13 @@ ${(V.waFab || '')}
       </div>
       <div class="ficha-9">
         <div class="ficha-10">
-          <div class="ficha-11"><span class="ficha-12">${esc(V.ficha.lineLabel)}</span><span class="ficha-13"><span class="catalogo-39"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span>${esc(V.ficha.warranty)}</span></span></div>
+          <div class="ficha-11"><span class="ficha-12">${esc(V.ficha.lineLabel)}</span><span class="ficha-13"><span class="catalogo-39"><svg width=".9375rem" height=".9375rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6z"></path><path d="M9 12l2 2 4-4"></path></svg></span><span>${esc(V.ficha.warranty)}</span></span></div>
           <h3 class="ficha-14">${esc(V.ficha.name)}</h3>
           <p class="ficha-15">${esc(V.ficha.desc)}</p>
         </div>
         <div class="app-10">
           ${(V.ficha.specs || []).map((s, $i1) => `
-            <div class="ficha-16">
+            <div class="ficha-16${s.cls}">
               <span class="catalogo-13">${esc(s.k)}</span>
               <span class="ficha-17"><span>${esc(s.v)}</span>
                 ${s.tag ? `<span class="ficha-18">${esc(s.tag)}</span>` : ''}
@@ -1275,7 +1369,7 @@ ${(V.waFab || '')}
             </div>
           `).join('')}
         </div>
-        <div class="tipos-18">
+        <div class="tipos-18 ficha-27">
           <span class="ficha-19">Color · ${esc(V.ficha.colorLabel)}</span>
           <div class="patio-12">
             ${(V.ficha.colors || []).map((c, $i2) => `
@@ -1313,7 +1407,8 @@ function patchAttrs(o, n) {
   const ns = n.getAttribute('style');
   if (ns !== null || o._ts) patchStyle(o, ns || '');
   for (const a of [...n.attributes]) {
-    if (a.name === 'style') continue;
+    if (a.name === 'style' || (a.name === 'src' && o._fallo === a.value)) continue;
+    if (a.name === 'src') o._fallo = null;
     if (o.getAttribute(a.name) !== a.value) o.setAttribute(a.name, a.value);
   }
   for (const a of [...o.attributes]) {
@@ -1351,12 +1446,31 @@ function mount(el, html) {
   syncForms(el);
 }
 
-let app;
+// Si una foto no carga (en cualquier parte del sitio), se muestra "Foto próximamente".
+// _fallo guarda la dirección que falló para que el próximo render no la vuelva a pedir.
+const SIN_FOTO = 'assets/img/sin-foto.svg';
+function fotoCaida(img) {
+  const src = img.getAttribute('src');
+  if (!src || src === SIN_FOTO) return;
+  console.warn('No se pudo cargar la foto:', src);
+  img._fallo = src;
+  img.setAttribute('src', SIN_FOTO);
+}
+document.addEventListener('error', e => { if (e.target.tagName === 'IMG') fotoCaida(e.target); }, true);
+document.querySelectorAll('img').forEach(i => { if (i.complete && !i.naturalWidth) fotoCaida(i); }); // las que fallaron antes de cargar este archivo
+
+let app, enPantalla = null, sinDatos = false; // enPantalla: datos reales que se están mostrando (textos y su versión armada)
 function render() {
   HANDLERS.length = 0;
   const V = app.renderVals();
   document.querySelectorAll('[data-region]').forEach(el => {
-    const html = String(VIEWS[el.dataset.region](V, H));
+    const k = el.dataset.region;
+    // Catálogo, insumos y obras esperan a los datos reales; todo lo demás se dibuja enseguida
+    if (!enPantalla && /^(catalogo|insumos|obras)_/.test(k)) {
+      if (sinDatos && k === 'catalogo_catalog') el.innerHTML = '<p class="catalogo-55">No pudimos cargar el catálogo. Probá recargar la página o escribinos por WhatsApp.</p>';
+      return;
+    }
+    const html = String(VIEWS[k](V, H));
     if (html !== el._html) { mount(el, html); el._html = html; }
   });
   app.svgEl = document.querySelector('[data-plan]');
@@ -1379,14 +1493,44 @@ function dispatch(e, attr) {
 ['click', 'input', 'submit', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel'].forEach(type =>
   document.addEventListener(type, e => dispatch(e, 'data-' + type)));
 
-loadData().then(() => {
+/* Arranque: dibuja ya con lo que haya a mano y, en paralelo, le pide los datos al Sheet. */
+const CACHE_KEY = 'acua-datos-v2';
+const leerHojas = (url, ms) => Promise.allSettled(HOJAS.map(async n => fetchText(url(n), ms))).then(rs => {
+  const ok = {};
+  rs.forEach((r, i) => { if (r.status === 'fulfilled') ok[HOJAS[i]] = r.value; else console.warn('No se pudo leer ' + url(HOJAS[i]) + ':', r.reason.message); });
+  return ok;
+});
+const completas = t => !!t && HOJAS.every(n => typeof t[n] === 'string');
+
+function mostrarDatos(textos) {
+  const datos = armarDatos(textos), firma = JSON.stringify(datos);
+  if (enPantalla && enPantalla.firma === firma) return;
+  enPantalla = { textos, firma };
+  app.cambiarDatos(datos);
   const n = document.getElementById('count-modelos'); if (n) n.textContent = MODELS.length;
-  app = new Landing();
-  app.start();
-}).catch(err => {
-  console.error('No se pudieron cargar los productos:', err);
-  const b = document.createElement('div');
-  b.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;background:#fff;color:#0A2A5E;font:600 16px/1.5 sans-serif;text-align:center;z-index:9999';
-  b.textContent = 'No pudimos cargar el catálogo. Probá recargar la página o escribinos por WhatsApp.';
-  document.body.appendChild(b);
+}
+async function cargarLocales() {
+  const t = (await window.csvLocales) || await leerHojas(n => 'data/' + n + '.csv', 15000); // csvLocales: ver el <head> de index.html
+  if (!enPantalla && completas(t)) mostrarDatos(t);
+}
+async function actualizarDesdeSheet(locales) {
+  if (!HOJAS.some(n => DATA_SOURCES[n])) return;
+  const t = await leerHojas(n => DATA_SOURCES[n] || 'data/' + n + '.csv', 20000);
+  if (completas(t)) {
+    mostrarDatos(t);
+    try { localStorage.setItem(CACHE_KEY, JSON.stringify(t)); } catch (_) {}
+  } else if (Object.keys(t).length) { // contestó una parte: se completa con lo que ya está en pantalla
+    await locales;
+    if (enPantalla) mostrarDatos({ ...enPantalla.textos, ...t });
+  }
+}
+
+usarDatos(armarDatos(DATOS_INICIALES));
+app = new Landing();
+try { const c = JSON.parse(localStorage.getItem(CACHE_KEY)); if (completas(c)) mostrarDatos(c); } catch (_) {}
+app.start();
+const avisar = e => console.warn('No se pudieron usar los datos:', e.message);
+const locales = enPantalla ? Promise.resolve() : cargarLocales().catch(avisar);
+Promise.all([locales, actualizarDesdeSheet(locales).catch(avisar)]).then(() => {
+  if (!enPantalla) { sinDatos = true; render(); }
 });

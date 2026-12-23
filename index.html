@@ -4,11 +4,39 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Acua Piscinas · Piletas de fibra y hormigón en Córdoba</title>
+<script>
+/* Primera visita (sin datos guardados): pide ya los CSV locales, antes que las fotos, para que el catálogo salga enseguida. Los usa script.js. */
+try {
+  if (!localStorage.getItem('acua-datos-v2')) window.csvLocales = Promise.all(['lineas', 'piletas', 'insumos', 'obras'].map(function (n) {
+    return fetch('data/' + n + '.csv', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.text() : Promise.reject(); });
+  })).then(function (t) { return { lineas: t[0], piletas: t[1], insumos: t[2], obras: t[3] }; }).catch(function () { return null; });
+} catch (_) {}
+</script>
 <link rel="stylesheet" href="styles.css">
+<script src="script.js" defer fetchpriority="high"></script>
 </head>
 <body>
 
-<span class="region" data-region="header"></span>
+<!-- El header, las opciones y la tarjeta del hero ya vienen escritos acá para que se vean antes de que cargue script.js,
+     que después toma el control. Si cambiás su vista en script.js, cambiá también esta copia. -->
+<span class="region" data-region="header"><header class="header-1" style="background:transparent;box-shadow:none;padding:1rem 0">
+  <div class="header-2">
+    <a class="header-3" href="#inicio"><img class="header-4" src="assets/img/logo-acua-header.webp" alt="Acua Piscinas" style="height:var(--logo)"></a>
+      <nav class="header-5">
+          <a class="header-6" href="#catalogo">Catálogo</a>
+          <a class="header-6" href="#patio">Tu patio</a>
+          <a class="header-6" href="#proceso">Proceso</a>
+          <a class="header-6" href="#obras">Obras</a>
+          <a class="header-6" href="#insumos">Insumos</a>
+          <a class="header-6" href="#donde">Dónde estamos</a>
+          <a class="header-6" href="#contacto">Contacto</a>
+      </nav>
+    <div class="header-7">
+      <a class="header-8" href="#contacto">Pedir presupuesto</a>
+        <button class="header-9" aria-label="Menú"><span>☰</span></button>
+    </div>
+  </div>
+</header></span>
 
 <section class="inicio-1" id="inicio" data-screen-label="Hero">
   <div class="inicio-2">
@@ -23,19 +51,19 @@
         <span data-reveal="up" data-delay="240">tu patio</span>
       </h1>
       <p class="inicio-10" data-reveal="up" data-delay="320">Vendemos e instalamos piscinas de fibra de vidrio y de hormigón en Córdoba. Elegí tu modelo, probalo a escala en tu patio y pedinos presupuesto por WhatsApp.</p>
-      <div class="inicio-11" data-reveal="up" data-delay="400">
-        <a class="inicio-12" href="#catalogo">Ver catálogo <span class="inicio-13">→</span></a>
+      <div class="inicio-25" data-reveal="up" data-delay="400">
+        <div class="inicio-22" role="group" aria-labelledby="hero-pregunta">
+          <span class="inicio-23" id="hero-pregunta">¿Qué pileta querés?</span>
+          <div class="inicio-11"><span class="region" data-region="hero_opciones"><a class="inicio-12" href="#catalogo"><span>Fibra de vidrio <span class="inicio-13">→</span></span><span class="inicio-26">Modelos listos para instalar</span></a>
+          <a class="inicio-24" href="#contacto"><span>Hormigón <span class="inicio-13">→</span></span><span class="inicio-26">A la medida de tu terreno</span></a></span></div>
+        </div>
         <a class="inicio-14" href="#patio">¿Qué pileta entra en mi patio?</a>
       </div>
-      <div class="inicio-15" data-reveal="up" data-delay="480">
-        <div class="inicio-16"><span class="inicio-17">Fibra de vidrio</span><span class="inicio-18">Modelos listos para instalar</span></div>
-        <div class="inicio-19"></div>
-        <div class="inicio-16"><span class="inicio-17">Hormigón</span><span class="inicio-18">A la medida de tu terreno</span></div>
-      </div>
     </div>
-    <span class="region" data-region="hero_card"></span>
+    <span class="region" data-region="hero_card">
+      <div class="inicio-21" data-reveal="scale" data-delay="300"><a href="#patio" style="display:block;text-decoration:none;color:#fff;animation:acuaFloat 7s ease-in-out infinite"><div style="position:relative;overflow:hidden;background:rgba(10,42,94,.62);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.18);border-radius:1.75rem;padding:1.125rem;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)"><div style="position:absolute;top:0;bottom:0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.12),transparent);animation:acuaShine 6s ease-in-out infinite;pointer-events:none"></div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;padding:0 .25rem"><span style="font-weight:800;font-size:max(var(--fs-min), .75rem);letter-spacing:.14em;text-transform:uppercase;color:#9EE9F8">Tu patio · a escala</span><span style="font-weight:800;font-size:max(var(--fs-min), .75rem);background:#19C3E6;color:#0A2A5E;border-radius:62.4375rem;padding:.3125rem .625rem">¡Entra!</span></div><svg viewBox="-100 -100 800 600" style="width:100%;display:block;border-radius:1rem;background:#0D3572"><line x1="-100" y1="-100" x2="-100" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="0" y1="-100" x2="0" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="100" y1="-100" x2="100" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="200" y1="-100" x2="200" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="300" y1="-100" x2="300" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="400" y1="-100" x2="400" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="500" y1="-100" x2="500" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="600" y1="-100" x2="600" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="700" y1="-100" x2="700" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="-100" x2="700" y2="-100" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="0" x2="700" y2="0" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="100" x2="700" y2="100" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="200" x2="700" y2="200" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="300" x2="700" y2="300" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="400" x2="700" y2="400" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><line x1="-100" y1="500" x2="700" y2="500" stroke="rgba(158,233,248,.16)" stroke-width="3"></line><rect x="0" y="0" width="600" height="400" fill="rgba(158,233,248,.07)" stroke="#fff" stroke-width="5"></rect><rect x="70" y="55" width="460" height="290" rx="24" fill="rgba(25,195,230,.1)" stroke="#19C3E6" stroke-width="5" stroke-dasharray="16 10"></rect><g><defs><linearGradient id="gwhero" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity="0.45"></stop><stop offset="55%" stop-color="#fff" stop-opacity="0.05"></stop><stop offset="100%" stop-color="#000" stop-opacity="0.12"></stop></linearGradient></defs><rect x="104" y="93" width="400" height="230" rx="22" fill="rgba(0,0,0,.18)"></rect><rect x="100" y="85" width="400" height="230" rx="22" fill="#F6F3EC" stroke="#DCD5C4" stroke-width="2"></rect><rect x="116" y="101" width="368" height="198" rx="14" fill="#58C0E0" style="transition:fill .5s ease"></rect><rect x="116" y="101" width="29.44" height="99" fill="#fff" opacity="0.32" rx="10"></rect><rect x="145.44" y="101" width="29.44" height="99" fill="#fff" opacity="0.23" rx="0"></rect><rect x="174.88" y="101" width="29.44" height="99" fill="#fff" opacity="0.14" rx="0"></rect><rect x="395.68" y="101" width="88.32" height="198" fill="#fff" opacity="0.28" rx="12"></rect><rect x="116" y="101" width="368" height="198" rx="14" fill="url(#gwhero)"></rect></g></svg><div style="display:flex;justify-content:space-between;align-items:flex-end;gap:0.75rem;margin-top:0.875rem;padding:0 .25rem"><div><div style="font-weight:900;font-stretch:115%;font-size:1.375rem;text-transform:uppercase">Premium · M400</div><div style="font-size:0.8125rem;color:rgba(255,255,255,.7)">En un patio de 6,00 × 4,00 m</div></div><span style="font-weight:800;font-size:0.875rem;color:#19C3E6">Probá el tuyo →</span></div></div></a></div></span>
   </div>
-  <div class="inicio-20"><span class="region" data-region="wave_hero"></span></div>
+  <div class="inicio-20"><span class="region" data-region="wave_hero"><div style="position:relative;z-index:1;height:calc(4.5rem + 4px);margin:-2px 0;background:linear-gradient(transparent 78%, #fff 78%);overflow:hidden;line-height:0"><svg viewBox="0 0 2880 80" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;width:200%;height:100%;animation:acuaWave 22s linear infinite reverse"><path d="M0 46 Q180 64 360 46 T720 46 T1080 46 T1440 46 T1800 46 T2160 46 T2520 46 T2880 46 V66 H0 Z" fill="#19C3E6"></path></svg><div style="position:absolute;inset:0;opacity:1"><svg viewBox="0 0 2880 80" preserveAspectRatio="none" style="position:absolute;left:0;bottom:0;width:200%;height:100%;animation:acuaWave 16s linear infinite"><path d="M0 40 Q180 22 360 40 T720 40 T1080 40 T1440 40 T1800 40 T2160 40 T2520 40 T2880 40 V80 H0 Z" fill="#fff"></path></svg></div></div></span></div>
 </section>
 
 <section class="tipos-1" id="tipos" data-screen-label="Tipos de pileta">
@@ -100,6 +128,7 @@
       <div class="catalogo-7">
         <span class="region" data-region="catalogo_lineTabs"></span>
       </div>
+      <span class="region" data-region="catalogo_lineNote"></span>
     </div>
     <div class="catalogo-5">
       <span class="catalogo-6"><span class="region" data-region="catalogo_lineName"></span></span>
@@ -134,18 +163,18 @@
     <div class="tipos-3" data-reveal="up">
       <div class="patio-4"><span class="tipos-5"></span>Planificador a escala</div>
       <h2 class="patio-5">¿Qué pileta entra <span class="inicio-9">en tu patio?</span></h2>
-      <p class="patio-6">Cargá el largo y el ancho de tu patio, elegí un modelo y arrastrá la pileta hasta donde la imaginás. El plano muestra el espejo de agua (medida exterior − 40 cm, por los aleros de 20 cm) y la loseta de 50 cm alrededor.</p>
+      <p class="patio-6">Cargá el largo y el ancho de tu patio, elegí un modelo y arrastrá la pileta hasta donde la imaginás.<span class="patio-41"> El plano muestra el espejo de agua (medida exterior − 40 cm, por los aleros de 20 cm) y la loseta de 50 cm alrededor.</span></p>
     </div>
     <div class="patio-7">
       <div class="patio-8" data-reveal="left">
         <div class="tipos-18">
-          <div class="patio-9"><span class="patio-10">Largo del patio</span>
+          <div class="patio-9"><span class="patio-10">Largo<span class="patio-41"> del patio</span></span>
             <label class="patio-11"><span class="region" data-region="patio_patioL"></span>m</label>
           </div>
           <span class="region" data-region="patio_patioL2"></span>
         </div>
         <div class="tipos-18">
-          <div class="patio-9"><span class="patio-10">Ancho del patio</span>
+          <div class="patio-9"><span class="patio-10">Ancho<span class="patio-41"> del patio</span></span>
             <label class="patio-11"><span class="region" data-region="patio_patioW"></span>m</label>
           </div>
           <span class="region" data-region="patio_patioW2"></span>
@@ -154,7 +183,7 @@
           <span class="patio-10">Modelo</span>
           <span class="region" data-region="patio_onPlanModel"></span>
         </div>
-        <div class="tipos-18">
+        <div class="tipos-18 patio-40">
           <span class="patio-10"><span class="region" data-region="patio_planColorLabel"></span></span>
           <div class="patio-12">
             <span class="region" data-region="patio_planColors"></span>
@@ -177,7 +206,7 @@
         <div class="patio-16" role="tablist">
           <span class="region" data-region="patio_planDims"></span>
         </div>
-        <div class="patio-17"><span class="region" data-region="patio_planSvg"></span></div>
+        <div class="patio-17"><span class="region" data-region="patio_planSvg"></span><span class="region" data-region="patio_hud"></span></div>
         <div class="patio-18">
           <span class="patio-19"><span class="patio-20"></span>Cuadrícula de 1 m</span>
           <span class="patio-19"><span class="patio-21"></span>Loseta 50 cm</span>
@@ -285,11 +314,11 @@
         <p class="app-9">Somos un local cordobés dedicado a que disfrutes el verano en casa. Te asesoramos para elegir tu pileta, de fibra o de hormigón, y te acompañamos después con todo lo que necesitás para mantenerla: insumos, accesorios y productos de limpieza. Vení a conocernos, te esperamos con el mate listo.</p>
         <div class="app-10">
           <div class="app-11">
-            <span class="app-12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span>
+            <span class="app-12"><svg width="1.25rem" height="1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg></span>
             <div class="inicio-16"><span class="app-13">Dirección</span><span class="app-14">Av. Ricardo Rojas 8993, Córdoba capital</span></div>
           </div>
           <div class="app-11">
-            <span class="app-12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+            <span class="app-12"><svg width="1.25rem" height="1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
             <div class="app-15"><span class="app-13">Horarios</span>
               <div class="app-16">
                 <span class="app-17">Lunes a viernes <b class="tipos-9">9 a 19 h</b></span>
@@ -298,7 +327,7 @@
             </div>
           </div>
           <div class="app-11">
-            <span class="app-12"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><path d="M3 12h18"></path><circle cx="7.5" cy="17" r="1.5"></circle><circle cx="16.5" cy="17" r="1.5"></circle></svg></span>
+            <span class="app-12"><svg width="1.25rem" height="1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14v-5l-2-5H7l-2 5z"></path><path d="M3 12h18"></path><circle cx="7.5" cy="17" r="1.5"></circle><circle cx="16.5" cy="17" r="1.5"></circle></svg></span>
             <div class="inicio-16"><span class="app-13">Estacionamiento</span><span class="app-14">Para clientes, frente al local</span></div>
           </div>
         </div>
@@ -314,7 +343,7 @@
           </div>
         </div>
         <div class="inicio-11">
-          <a class="app-20" href="https://www.google.com/maps/dir/?api=1&amp;destination=Av.%20Ricardo%20Rojas%208993%2C%20C%C3%B3rdoba%2C%20Argentina" target="_blank" rel="noopener"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Cómo llegar</a>
+          <a class="app-20" href="https://www.google.com/maps/dir/?api=1&amp;destination=Av.%20Ricardo%20Rojas%208993%2C%20C%C3%B3rdoba%2C%20Argentina" target="_blank" rel="noopener"><svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"></path><circle cx="12" cy="9.5" r="2.5"></circle></svg>Cómo llegar</a>
         </div>
       </div>
     </div>
@@ -346,7 +375,7 @@
         <div class="contacto-14">
           <span class="region" data-region="contacto_waGeneral"></span>
           <a class="contacto-15" href="https://instagram.com/acua.piscinas" target="_blank" rel="noopener">
-            <span class="app-12"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg></span>
+            <span class="app-12"><svg width="1.375rem" height="1.375rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="5"></rect><circle cx="12" cy="12" r="4"></circle><circle cx="17.5" cy="6.5" r="1" fill="currentColor"></circle></svg></span>
             <span class="inicio-16"><span class="app-13">Instagram</span><span class="contacto-16">@acua.piscinas</span></span>
           </a>
         </div>
@@ -376,6 +405,5 @@
 
 <span class="region" data-region="ficha"></span>
 
-<script src="script.js" defer></script>
 </body>
 </html>
