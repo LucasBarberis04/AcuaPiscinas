@@ -63,7 +63,7 @@ const DATA_SOURCES = {
   lineas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=791967148&single=true&output=csv',
   piletas: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=1659544930&single=true&output=csv',
   insumos: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=465721467&single=true&output=csv',
-  obras: '' // pegar acá el link CSV de la pestaña "obras"; mientras esté vacío se usa data/obras.csv
+  obras: 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQl5E6pkYqYzFwkmDoYaKlc48nd1p-FNf7sPEfuCUqVnXdatcp0RdHcnFcDTA9QVtdw6OmEPeYK_0IE/pub?gid=1181463895&single=true&output=csv'
 };
 let PALETTES = {}, LINE_DEFS = [], LINE_LABEL = {}, WARRANTY = {}, MODELS = [], SHOP = { pileta: [] }, OBRAS = [];
 
@@ -669,7 +669,7 @@ class Landing {
         thumbs: gallery.map((g, i) => ({ src: fotoAncho(g.src, 200), pick: () => this.setState({ fichaPhoto: i }), bd: i === pi ? '#19C3E6' : '#DCE9F5' })),
         hasThumbs: gallery.length > 1,
         colors: this.colorsFor(m.line, false, m), colorLabel: this.colorLabel(m.line, m),
-        photoNote: 'El color se aplica solo a este modelo. La imagen es una representación del color sobre el render del catálogo.',
+        photoNote: m.photos.some(p => VARIANTES[p]) ? 'El color se aplica solo a este modelo. La imagen es una representación del color sobre el render del catálogo.' : 'La foto es de referencia; el color elegido se ve en el plano a escala.',
         // En el celular los datos van en cuadritos: los de nombre largo ocupan toda la fila y los que ya están en el encabezado no se repiten
         specs: specs.map(x => ({ ...x, tag: '', cls: ['Línea', 'Categoría', 'Garantía', 'Colores disponibles'].indexOf(x.k) >= 0 ? ' ficha-repetida' : x.k.length > 16 ? ' ficha-ancha' : '' })),
         verPlano: !!s.fichaPlano, vistas: [['Foto', false], ['Plano a escala', true]].map(([label, v]) => ({ label, on: !!s.fichaPlano === v, pick: () => this.setState({ fichaPlano: v }) })),
@@ -1116,9 +1116,9 @@ const VIEWS = {
 
   renovaciones_baDown(V, H) {
     return `<div class="renovaciones-11" data-pointerdown="${H(V.baDown)}" data-pointermove="${H(V.baMove)}" data-pointerup="${H(V.baUp)}" data-pointercancel="${H(V.baUp)}">
-        <div class="inicio-2"><img class="inicio-3" src="assets/img/renov-despues.webp" alt="Pileta renovada con revestimiento símil Bali" draggable="false"></div>
+        <div class="inicio-2"><img class="inicio-3" src="assets/img/renov-despues.webp" width="1000" height="810" loading="lazy" alt="Pileta renovada con revestimiento símil Bali" draggable="false"></div>
         <div class="inicio-2" style="clip-path:inset(0 ${esc(V.baRight)}% 0 0)">
-          <img class="inicio-3" src="assets/img/renov-antes-real.webp" alt="Pileta pintada antes de la renovación" draggable="false">
+          <img class="inicio-3" src="assets/img/renov-antes-real.webp" width="1000" height="810" loading="lazy" alt="Pileta pintada antes de la renovación" draggable="false">
         </div>
         <span class="renovaciones-12">ANTES</span>
         <span class="renovaciones-13">DESPUÉS</span>
@@ -1137,7 +1137,7 @@ const VIEWS = {
         <div data-reveal="up" data-delay="${esc(o.delay)}" style="grid-row:${esc(o.rows)}">
           <figure class="obras-4" data-click="${H(o.open)}" style="cursor:${esc(o.cursor)}">
             ${o.hasImg ? `
-              <img class="obras-5" src="${esc(o.img)}" alt="${esc(o.title)}">
+              <img class="obras-5" src="${esc(o.img)}" loading="lazy" alt="${esc(o.title)}">
               <span class="obras-6"><svg width="1.125rem" height="1.125rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"></path></svg></span>
             ` : ''}
             ${o.noImg ? `
