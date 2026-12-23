@@ -1,0 +1,29 @@
+id,linea,categoria,nombre,largo_cm,ancho_cm,prof_cm,escalones,capacidad_l,solarium,solarium_med,mini,extras,fotos,foto_real,foto_real_leyenda,precio,visible
+e-clasica-s,EcoLine,Línea Clásica,Clásica S,420,230,140,4,,,,,,assets/img/cat/e-clasica-s.webp,,,,si
+e-clasica-m,EcoLine,Línea Clásica,Clásica M,570,280,140,4,,,,,,assets/img/cat/e-clasica-m.webp,,,,si
+e-clasica-xl,EcoLine,Línea Clásica,Clásica XL,700,300,140,4,,,,,,assets/img/cat/e-clasica-xl.webp,,,,si
+e-clasica-max,EcoLine,Línea Clásica,Clásica MAX,780,300,140,4,,,,,,assets/img/cat/e-clasica-max.webp,,,,si
+e-solarium-m,EcoLine,Línea Solárium,Solárium M,500,300,140,3,,si,"1,00 m",,,assets/img/cat/e-solarium-m.webp,assets/img/ecoline500.webp,Jardín de las Tejas,,si
+e-solarium-l,EcoLine,Línea Solárium,Solárium L,600,300,140,3,,si,"1,00 m",,,assets/img/cat/e-solarium-l.webp,,,,si
+e-solarium-xl,EcoLine,Línea Solárium,Solárium XL,700,300,140,3,,si,"1,00 m",,,assets/img/cat/e-solarium-xl.webp,,,,si
+e-solarium-spa,EcoLine,Línea Solárium,Solárium SPA,700,300,140,3,,si,"1,00 m",,Asiento interno: 30 cm,assets/img/cat/e-solarium-spa.webp,,,,si
+e-solarium-max,EcoLine,Línea Solárium,Solárium MAX,865,330,140,3,,si,"1,10 m",,,assets/img/cat/e-solarium-max.webp,,,,si
+e-mini-m,EcoLine,Mini Piscina,Mini M,350,200,70,,,,,si,Con equipamiento completo instalado|¡Lista para usar!|Asientos internos: 40 cm|Antideslizante símil madera,assets/img/cat/e-mini-m.webp|assets/img/cat/e-mini-m-b.webp,,,,si
+e-mini-260,EcoLine,Mini Piscina,Mini 260,260,205,70,,2100,,,si,Asiento interno: 40 cm|Estado: Lista para usar,assets/img/cat/e-mini-260.webp,,,,si
+e-mini-330,EcoLine,Mini Piscina,Mini 330,330,205,70,,1800,,,si,Asiento interno: 40 cm|Estado: Lista para usar,assets/img/cat/e-mini-330.webp,,,,si
+e-mini-360,EcoLine,Mini Piscina,Mini 360,360,230,80,,2000,,,si,Asiento interno: 40 cm|Estado: Lista para usar,assets/img/cat/e-mini-360.webp,,,,si
+e-mini-360d,EcoLine,Mini Piscina,Mini 360D,360,205,70,,3100,,,si,Asiento interno: Doble|Estado: Lista para usar,assets/img/cat/e-mini-360d.webp,,,,si
+p-x300,Premium,Exclusivo,X300,300,200,120,3,3500,,No,,,assets/img/cat/p-x300.webp,,,,si
+p-r460,Premium,Rectas,R460,470,268,132,4,10000,,,,Primer escalón: 33 cm,assets/img/cat/p-r460.webp,,,,si
+p-r700,Premium,Rectas,R700,700,325,140,4,22000,,No,,,assets/img/cat/p-r700.webp,,,,si
+p-s530,Premium,Solárium,S530,530,270,140,3,14000,si,60 cm,,,assets/img/cat/p-s530.webp,,,,si
+p-s601,Premium,Solárium,S601,600,310,140,3,18000,si,80 cm,,,assets/img/cat/p-s601.webp,,,,si
+p-eco700,Premium,Solárium,ECO 700,700,300,130,3,20000,si,80 cm,,,assets/img/cat/p-eco700.webp,,,,si
+p-s701,Premium,Solárium,S701,700,310,140,3,23000,si,80 cm,,,assets/img/cat/p-s701.webp,,,,si
+p-s650,Premium,Solárium,S650,650,310,140,3,22000,si,"1,00 m",,,assets/img/cat/p-s650.webp,,,,si
+p-s702,Premium,Solárium,S702,700,310,140,3,23000,si,"1,00 m",,,assets/img/cat/p-s702.webp,,,,si
+p-s800,Premium,Solárium,S800,800,340,140,3,27000,si,"1,00 m",,,assets/img/cat/p-s800.webp,,,,si
+p-s950,Premium,Solárium,S950,950,350,140,3,36000,si,"1,00 m",,,assets/img/cat/p-s950.webp,,,,si
+p-m400,Premium,Solárium,M400,400,230,140,4,8000,si,"1,40 m",,,assets/img/cat/p-m400.webp,assets/img/premium400.webp,Monte Cristo · Párroco Aguilera,,si
+p-m465,Premium,Solárium,M465,465,260,140,4,11000,si,"1,25 × 0,75 m",,,assets/img/cat/p-m465.webp,,,,si
+p-m710,Premium,Solárium,M710,710,320,140,4,24000,si,"1,70 × 1,00 m",,,assets/img/cat/p-m710.webp,,,,si

@@ -1,0 +1,12 @@
+nombre,descripcion,foto,texto_alternativo,visible
+Cloro,"Granulado, líquido, en pastillas y shock para la desinfección diaria.",assets/img/insumos/cloro.webp,Balde y envase de cloro granulado con pastillas de cloro,si
+Clarificadores,Clarificadores y floculantes para recuperar el agua turbia y dejarla cristalina.,assets/img/insumos/clarificadores.webp,Bidón de clarificador con tapa celeste y gota de agua cristalina,si
+Alguicidas,Previenen y eliminan algas y el agua verde.,assets/img/insumos/alguicidas.webp,Bidón de alguicida con tapa verde,si
+Medición de pH y cloro,Kits y reactivos para controlar el agua en casa.,assets/img/insumos/medicion.webp,"Kit medidor de pH y cloro con tubos de ensayo, reactivos y tiras reactivas",si
+Accesorios de limpieza,"Barrefondos, sacahojas, cepillos y mangueras.",assets/img/insumos/accesorios.webp,"Sacahojas, cepillo y barrefondo con mango telescópico y manguera enrollada",si
+Filtros y bombas,"Equipos de filtrado, repuestos y arena para filtro.",assets/img/insumos/filtros.webp,Filtro de arena con válvula selectora y bomba de pileta,si
+Correctores de pH,Reductor (pH menos) y elevador (pH más) para equilibrar el agua.,assets/img/insumos/correctores-ph.webp,Botellas de reductor de pH y elevador de pH,si
+Estabilizantes,Ácido cianúrico que protege el cloro del sol y alarga su duración.,assets/img/insumos/estabilizantes.webp,Balde de estabilizante de cloro,si
+Caños y extensibles,"Mangos telescópicos y caños extensibles para barrefondos, redes y cepillos.",assets/img/insumos/canos-extensibles.webp,"Mangos telescópicos de aluminio, uno extendido y dos recogidos, con enganche universal",si
+Boyas y flotadores,"Flotadores dosificadores de cloro, boyas y flotadores para la pileta.",assets/img/insumos/boyas-flotadores.webp,Flotador dosificador de cloro con pastillas junto a una boya redonda,si
+Repuestos y conexiones,"Caños, codos, uniones, mangueras y conexiones para el sistema de la pileta.",assets/img/insumos/repuestos-conexiones.webp,"Caños de PVC, codo, unión y manguera enrollada con abrazaderas",si
