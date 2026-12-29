@@ -257,8 +257,16 @@ try {
       <div class="tipos-4"><span class="tipos-5"></span>Obras realizadas</div>
       <h2 class="catalogo-3">Piletas en <span class="tipos-7">toda Córdoba</span></h2>
     </div>
-    <div class="obras-2">
-      <span class="region" data-region="obras_obras"></span>
+    <div class="obras-wrap">
+      <button class="obras-prev" type="button" aria-label="Ver obras anteriores">
+        <svg width="1.25rem" height="1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"></path></svg>
+      </button>
+      <div class="obras-2">
+        <span class="region" data-region="obras_obras"></span>
+      </div>
+      <button class="obras-next" type="button" aria-label="Ver más obras">
+        <svg width="1.25rem" height="1.25rem" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"></path></svg>
+      </button>
     </div>
     <a class="obras-3" data-reveal="up" href="https://instagram.com/acua.piscinas" target="_blank" rel="noopener">Ver más obras en Instagram · @acua.piscinas</a>
   </div>
@@ -405,5 +413,25 @@ try {
 
 <span class="region" data-region="ficha"></span>
 
+<script>
+/* Obras (escritorio): la flecha avanza el carrusel; al llegar al final vuelve al inicio */
+(function () {
+  var btn = document.querySelector('.obras-next'), atras = document.querySelector('.obras-prev'), lista = document.querySelector('.obras-2');
+  if (!btn || !lista) return;
+  var caja = lista.parentNode;
+  function marcar() { caja.classList.toggle('obras-hay-antes', lista.scrollLeft > 4); }
+  lista.addEventListener('scroll', marcar, { passive: true });
+  if (atras) atras.addEventListener('click', function () {
+    atras.classList.remove('obras-pulso'); void atras.offsetWidth; atras.classList.add('obras-pulso');
+    lista.scrollBy({ left: -lista.clientWidth * 0.8, behavior: 'smooth' });
+  });
+  btn.addEventListener('click', function () {
+    btn.classList.remove('obras-pulso'); void btn.offsetWidth; btn.classList.add('obras-pulso');
+    var fin = lista.scrollWidth - lista.clientWidth - 4;
+    if (lista.scrollLeft >= fin) lista.scrollTo({ left: 0, behavior: 'smooth' });
+    else lista.scrollBy({ left: lista.clientWidth * 0.8, behavior: 'smooth' });
+  });
+})();
+</script>
 </body>
 </html>

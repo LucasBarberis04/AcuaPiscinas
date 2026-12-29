@@ -455,7 +455,7 @@ input,select,textarea,button{font-family:inherit}
   /* Planificador: título, controles, plano y leyenda en una sola pantalla.
      El plano toma el alto que sobra; 24.5rem es lo que ocupan el header, el título, las medidas y la leyenda. */
   .patio-1{padding-top:2.25rem;padding-bottom:3rem;--plano-alto:clamp(35.5rem,calc(100vh - 24.5rem),56rem);--plano-max:none}
-  .patio-3{max-width:90rem;gap:1.25rem}
+  .patio-3{gap:1.25rem}
   .patio-3 .tipos-3{max-width:none;gap:.5rem}
   .patio-6{font-size:1rem;line-height:1.5;max-width:72rem}
   .patio-7{flex-wrap:nowrap;gap:1.25rem}
@@ -485,8 +485,41 @@ input,select,textarea,button{font-family:inherit}
   .patio-17{padding:.625rem;border-radius:1.25rem}
   .patio-18{gap:.25rem 1.25rem;font-size:max(var(--fs-min),.8125rem)}
 }
-@media (min-width:1600px){
-  .patio-3{max-width:105rem}
+/* Escritorio: un solo ancho de contenedor para todas las secciones (ver --container-max) */
+@media (min-width:1100px){
+  html{--container-max:1400px;--fs-min:10px}
+  .inicio-6,.tipos-2,.catalogo-2,.patio-3,.proceso-1,.renovaciones-2,.obras-1,.insumos-2,.footer-2,.header-2{max-width:var(--container-max)}
+  /* el FAQ es una columna de lectura: más angosta que el resto */
+  .faq-1{max-width:62.5rem}
+  /* catálogo e insumos: 3 columnas, y 4 en pantallas grandes */
+  .catalogo-16,.insumos-5{grid-template-columns:repeat(3,minmax(0,1fr))}
+  /* descripciones y etiquetas: un paso más legibles */
+  .catalogo-42,.contacto-10,.insumos-6{font-size:.9375rem}
+  .app-17,.insumos-12{font-size:1rem}
+}
+@media (min-width:1280px){
+  .catalogo-16,.insumos-5{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+/* Banner principal (solo escritorio): menú, título, texto, botones y tarjeta más grandes */
+@media (min-width:1100px){
+  .header-5{gap:clamp(1rem,2vw,2.25rem)}
+  .header-6{font-size:clamp(14px,1.05vw,16px)}
+  .header-8{font-size:clamp(14px,1.05vw,16px);padding:clamp(.75rem,.9vw,.95rem) clamp(1.25rem,1.5vw,1.75rem)}
+  /* el título crece con la pantalla, pero en 1100px queda como antes */
+  .inicio-8{font-size:clamp(2.25rem,6.6vw,6.45rem)}
+  .inicio-10{font-size:clamp(18px,1.4vw,22px);line-height:1.5;max-width:560px}
+  .inicio-23{font-size:1.75rem}
+  /* bloque "¿Qué pileta querés?" + botones: un poco más abajo, con más aire respecto del párrafo */
+  .inicio-25{margin-top:1.25rem}
+  .inicio-12,.inicio-24{min-height:4.5rem;font-size:17px;padding:.75rem 2rem}
+  .inicio-26{font-size:13px}
+  /* tarjeta: 25 % más grande y un poco hacia el centro del espacio libre */
+  .inicio-21{zoom:1.25;margin-right:2rem}
+}
+/* entre 1100 y 1279 px el título ocupa más ancho: la tarjeta crece menos para no bajar a otra fila */
+@media (min-width:1100px) and (max-width:1279px){
+  .inicio-6{flex-wrap:nowrap}
+  .inicio-21{zoom:1.1;margin-right:1.5rem}
 }
 @media (max-width:699px){
   /* Hero: el título queda fijo arriba y el resto baja según el alto de la pantalla */
@@ -650,3 +683,33 @@ input,select,textarea,button{font-family:inherit}
   .patio-46 b{font-stretch:75%;margin-right:0}
   .patio-47{padding:.4375rem .625rem;font-size:.75rem}
 }
+
+/* ---------- obras en carrusel (solo escritorio) ----------
+   Las obras quedan en una fila que se desplaza a la derecha; la flecha la mueve. */
+/* fuera de escritorio la flecha no existe */
+.obras-next,.obras-prev{display:none}
+@media (min-width:1100px){
+  .obras-wrap{display:flex;align-items:center;gap:1rem}
+  .obras-2{flex:1 1 auto;min-width:0;display:flex;align-items:stretch;gap:1.125rem;height:calc(2 * 16.25rem + 1.125rem);overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;padding:.5rem .25rem;scroll-behavior:smooth}
+  .obras-2::-webkit-scrollbar{display:none}
+  .obras-2 [data-reveal]{flex:0 0 calc((100% - 4 * 1.125rem) / 5);min-width:0;scroll-snap-align:start}
+  .obras-next{flex:none;display:inline-flex;align-items:center;justify-content:center;width:3.25rem;height:3.25rem;border:0;border-radius:50%;background:#19C3E6;color:#0A2A5E;cursor:pointer;box-shadow:0 .75rem 1.5rem -.75rem rgba(25,195,230,.9);transition:transform .2s ease, background .2s ease}
+  .obras-next svg{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  .obras-next:hover{background:#5ED6F0;transform:scale(1.08)}
+  .obras-next:hover svg{transform:translateX(.25rem)}
+  .obras-next:active{transform:scale(.92)}
+  .obras-next.obras-pulso{animation:acuaPulso .5s ease-out}
+  /* flecha de volver: a la izquierda de la fila, fuera de las fotos; aparece sólo después de avanzar (ocupa su lugar para no mover la fila) */
+  .obras-wrap{position:relative}
+  .obras-prev{flex:none;width:3.25rem;height:3.25rem;display:inline-flex;align-items:center;justify-content:center;border:0;border-radius:50%;background:#0A2A5E;color:#fff;cursor:pointer;box-shadow:0 .75rem 1.5rem -.75rem rgba(10,42,94,.9);opacity:0;visibility:hidden;transform:scale(.85);transition:opacity .25s ease, transform .25s ease, visibility .25s, background .2s ease}
+  .obras-prev svg{transition:transform .3s cubic-bezier(.2,.7,.2,1)}
+  .obras-prev:hover{background:#1565C0;transform:scale(1.08)}
+  .obras-prev:hover svg{transform:translateX(-.25rem)}
+  .obras-prev:active{transform:scale(.92)}
+  .obras-prev.obras-pulso{animation:acuaPulso .5s ease-out}
+  .obras-hay-antes .obras-prev{opacity:1;visibility:visible}
+}
+@media (min-width:1100px) and (max-width:1279px){
+  .obras-2 [data-reveal]{flex-basis:calc((100% - 3 * 1.125rem) / 4)}
+}
+@keyframes acuaPulso{0%{box-shadow:0 0 0 0 rgba(25,195,230,.6)}100%{box-shadow:0 0 0 1.25rem rgba(25,195,230,0)}}
