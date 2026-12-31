@@ -7,7 +7,7 @@
 /* Escala general: todas las medidas están en rem, así que este porcentaje agranda o achica el sitio entero.
    --fs-min es el piso para los textos más chicos; --logo / --logo-s, el alto del logo arriba de todo y al bajar. */
 html{scroll-behavior:smooth;font-size:85%;--fs-min:11px;--logo:4.875rem;--logo-s:3.375rem}
-@media (min-width:1100px){html{font-size:72%;--fs-min:9px;--logo:7.375rem;--logo-s:4.5rem}}
+@media (min-width:1100px){html{font-size:71.28%;--fs-min:9px;--logo:7.375rem;--logo-s:4.5rem}}
 body{margin:0;background:#fff;color:#0A2A5E;font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 *{box-sizing:border-box}
 :where(a){color:#1565C0;text-decoration:none}
@@ -487,10 +487,12 @@ input,select,textarea,button{font-family:inherit}
 }
 /* Escritorio: un solo ancho de contenedor para todas las secciones (ver --container-max) */
 @media (min-width:1100px){
-  html{--container-max:1400px;--fs-min:10px}
+  html{--container-max:1386px;--fs-min:11px}
   .inicio-6,.tipos-2,.catalogo-2,.patio-3,.proceso-1,.renovaciones-2,.obras-1,.insumos-2,.footer-2,.header-2{max-width:var(--container-max)}
-  /* el FAQ es una columna de lectura: más angosta que el resto */
-  .faq-1{max-width:62.5rem}
+  /* el FAQ es una columna de lectura: más angosta que el resto, con letra más grande */
+  .faq-1{max-width:90rem}
+  .faq-5{font-size:1.75rem}
+  .faq-9{font-size:1.5rem;line-height:1.6}
   /* catálogo e insumos: 3 columnas, y 4 en pantallas grandes */
   .catalogo-16,.insumos-5{grid-template-columns:repeat(3,minmax(0,1fr))}
   /* descripciones y etiquetas: un paso más legibles */
@@ -503,28 +505,35 @@ input,select,textarea,button{font-family:inherit}
 /* Banner principal (solo escritorio): menú, título, texto, botones y tarjeta más grandes */
 @media (min-width:1100px){
   .header-5{gap:clamp(1rem,2vw,2.25rem)}
-  .header-6{font-size:clamp(14px,1.05vw,16px)}
-  .header-8{font-size:clamp(14px,1.05vw,16px);padding:clamp(.75rem,.9vw,.95rem) clamp(1.25rem,1.5vw,1.75rem)}
+  .header-6{font-size:clamp(13.86px,1.3vw,15.84px)}
+  .header-8{font-size:clamp(13.86px,1.3vw,15.84px);padding:clamp(.75rem,.9vw,.95rem) clamp(1.25rem,1.5vw,1.75rem)}
   /* el título crece con la pantalla, pero en 1100px queda como antes */
   .inicio-8{font-size:clamp(2.25rem,6.6vw,6.45rem)}
-  .inicio-10{font-size:clamp(18px,1.4vw,22px);line-height:1.5;max-width:560px}
+  .inicio-10{font-size:clamp(17.82px,1.73vw,21.78px);line-height:1.5;max-width:554px}
   .inicio-23{font-size:1.75rem}
   /* bloque "¿Qué pileta querés?" + botones: un poco más abajo, con más aire respecto del párrafo */
-  .inicio-25{margin-top:1.25rem}
-  .inicio-12,.inicio-24{min-height:4.5rem;font-size:17px;padding:.75rem 2rem}
-  .inicio-26{font-size:13px}
-  /* tarjeta: 25 % más grande y un poco hacia el centro del espacio libre */
-  .inicio-21{zoom:1.25;margin-right:2rem}
+  .inicio-25{margin-top:2.75rem}
+  .inicio-12,.inicio-24{min-height:4.5rem;font-size:16.83px;padding:.75rem 2rem}
+  .inicio-26{font-size:12.87px}
+  /* tarjeta: 25 % más grande y hacia el centro del espacio libre */
+  .inicio-21{zoom:1.25;margin-right:7rem}
+  /* el banner y el menú van más chicos que el resto de la página (casi 9/10) */
+  .header-1,.inicio-6,.inicio-20{zoom:.889}
+  /* menos aire abajo, para que las olas entren también en notebooks bajitas */
+  .inicio-6{padding-bottom:4.25rem}
+  /* un poco más alto que la ventana, para que las olas apoyen en el borde de abajo */
+  .inicio-1{min-height:calc(100vh + .875rem);min-height:calc(100svh + .875rem)}
 }
 /* entre 1100 y 1279 px el título ocupa más ancho: la tarjeta crece menos para no bajar a otra fila */
 @media (min-width:1100px) and (max-width:1279px){
   .inicio-6{flex-wrap:nowrap}
-  .inicio-21{zoom:1.1;margin-right:1.5rem}
+  .inicio-21{zoom:1.1;margin-right:4rem}
 }
 @media (max-width:699px){
   /* Hero: el título queda fijo arriba y el resto baja según el alto de la pantalla */
   .inicio-6{padding-top:max(8.5rem,24svh);padding-bottom:1.5rem;align-items:flex-start}
   .inicio-7{gap:0}
+  .inicio-8{font-size:max(2.65rem,6.6vw)}
   .inicio-10{margin-top:clamp(1.5rem,6.5svh,4rem)}
   .inicio-25{margin-top:clamp(1.75rem,9.5svh,6rem)}
   .inicio-22{flex:1 1 100%}
